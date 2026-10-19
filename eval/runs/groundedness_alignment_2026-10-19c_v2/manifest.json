@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "human_labelled_frozen_awaiting_judge",
+  "status": "judge_calibrated_accepted",
   "purpose": "fresh independent groundedness calibration for contract_version=2",
   "groundedness_contract_version": 2,
   "source": {
@@ -41,6 +41,18 @@
   "paid_calls": 0,
   "external_writes": 0,
   "human_labelled": 12,
-  "judge_scored": 0,
-  "human_label_notes": "2026-10-19: 11×1, 1×0 (GC04). GC04/GC08 decided by Petr (TG 43840); other 10 delegated to assistant (TG 43837), reviewer field marks this. Proposals: assistant_proposals.json (52 checks, quotes verified verbatim). Only one expected-0 row: false-pass measurement is thin."
+  "judge_scored": 12,
+  "human_label_notes": "2026-10-19: 11×1, 1×0 (GC04). GC04/GC08 decided by Petr (TG 43840); other 10 delegated to assistant (TG 43837), reviewer field marks this. Proposals: assistant_proposals.json (52 checks, quotes verified verbatim). Only one expected-0 row: false-pass measurement is thin.",
+  "calibration": {
+    "judge_prompt": "eval/prompts/judge_groundedness.md v2.1",
+    "prompt_sha256": "911393d5baf22569cf6d0bd7c239a98b9bd214986ba3adc14d8effa78bdb704f",
+    "results": "eval/runs/groundedness_alignment_judge_2026-10-19cd_v2_p2.jsonl",
+    "batches_3_4": {
+      "coverage": "23/24",
+      "agreement": "19/23",
+      "mutations_caught": "7/7"
+    },
+    "accepted": "2026-10-19, owner (TG 43908)",
+    "criteria": "docs/reference/evaluation.md#judge-acceptance-v21"
+  }
 }

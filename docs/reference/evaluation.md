@@ -69,6 +69,16 @@ normalization version; alignment results and assessment metadata retain the cont
 The shared correctness/citation quote normalizer now accepts `ё/е` spelling variants
 under `quote_normalization_version: 2`, preserving numbers, word endings and negations.
 
+### Judge acceptance (v2.1)
+
+A groundedness judge version is accepted on its independent alignment batches when
+coverage (scored / labelled) is ≥95%, mutation false positives are 0, and agreement
+with frozen human labels is ≥0.8. Prompts are not tuned against these small batches.
+Prompt v2.1 (`judge_groundedness.md`, sha256 `911393d5…`) on batches 3+4: coverage
+23/24 (96%), agreement 19/23 (0.83), mutations 7/7 caught — accepted (owner decision
+2026-10-19). Known limitation: cases where the context fragment starts or ends
+mid-sentence can disagree in either direction and vary between repeats.
+
 ## Historical metrics (retained report series)
 
 | Metric | What it checks | Target |

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "human_labelled_frozen_awaiting_judge",
+  "status": "judge_calibrated_accepted",
   "purpose": "v2 groundedness calibration with expected-0 rows (batch 3 had tn=0)",
   "groundedness_contract_version": 2,
   "source": {
@@ -64,6 +64,18 @@
   "paid_calls": 0,
   "external_writes": 0,
   "human_labelled": 12,
-  "judge_scored": 0,
-  "human_label_notes": "2026-10-19: 4×1 (GD01/04/06/09), 8×0 (7 mutations + GD08). GD08 decided by Petr on assistant summary; other 11 delegated (TG 43897), reviewer field marks this. Proposals: assistant_proposals.json (26 checks, quotes verified verbatim)."
+  "judge_scored": 11,
+  "human_label_notes": "2026-10-19: 4×1 (GD01/04/06/09), 8×0 (7 mutations + GD08). GD08 decided by Petr on assistant summary; other 11 delegated (TG 43897), reviewer field marks this. Proposals: assistant_proposals.json (26 checks, quotes verified verbatim).",
+  "calibration": {
+    "judge_prompt": "eval/prompts/judge_groundedness.md v2.1",
+    "prompt_sha256": "911393d5baf22569cf6d0bd7c239a98b9bd214986ba3adc14d8effa78bdb704f",
+    "results": "eval/runs/groundedness_alignment_judge_2026-10-19cd_v2_p2.jsonl",
+    "batches_3_4": {
+      "coverage": "23/24",
+      "agreement": "19/23",
+      "mutations_caught": "7/7"
+    },
+    "accepted": "2026-10-19, owner (TG 43908)",
+    "criteria": "docs/reference/evaluation.md#judge-acceptance-v21"
+  }
 }
