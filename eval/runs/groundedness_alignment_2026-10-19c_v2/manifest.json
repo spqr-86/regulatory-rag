@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "labels_partial_awaiting_petr_GC04_GC08",
+  "status": "human_labelled_frozen_awaiting_judge",
   "purpose": "fresh independent groundedness calibration for contract_version=2",
   "groundedness_contract_version": 2,
   "source": {
@@ -40,7 +40,7 @@
   "batch_sha256": "1abc6c6030e7e01836e2f8844f1819307bc8e11cebbb3cbc9083ca1dd234dc0f",
   "paid_calls": 0,
   "external_writes": 0,
-  "human_labelled": 10,
+  "human_labelled": 12,
   "judge_scored": 0,
-  "human_label_notes": "2026-10-19: 10/12 = 1, delegated to assistant by Petr (TG 43837), reviewer field marks this; proposals in assistant_proposals.json (52 checks, quotes verified verbatim). Pending Petr: GC04 (proposed 0: dropped condition of 426-FZ art.17 part 3), GC08 (proposed 1: inferred modality/obligation from form fields). Not independent human review."
+  "human_label_notes": "2026-10-19: 11×1, 1×0 (GC04). GC04/GC08 decided by Petr (TG 43840); other 10 delegated to assistant (TG 43837), reviewer field marks this. Proposals: assistant_proposals.json (52 checks, quotes verified verbatim). Only one expected-0 row: false-pass measurement is thin."
 }
