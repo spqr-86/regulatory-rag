@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "built_awaiting_human_labels",
+  "status": "human_labelled_frozen_awaiting_judge",
   "purpose": "v2 groundedness calibration with expected-0 rows (batch 3 had tn=0)",
   "groundedness_contract_version": 2,
   "source": {
@@ -63,6 +63,7 @@
   "batch_sha256": "e97f3a0cd75d4627604c119e7aebff4d17fa062af6c0ceed30077dcaf779f75f",
   "paid_calls": 0,
   "external_writes": 0,
-  "human_labelled": 0,
-  "judge_scored": 0
+  "human_labelled": 12,
+  "judge_scored": 0,
+  "human_label_notes": "2026-10-19: 4×1 (GD01/04/06/09), 8×0 (7 mutations + GD08). GD08 decided by Petr on assistant summary; other 11 delegated (TG 43897), reviewer field marks this. Proposals: assistant_proposals.json (26 checks, quotes verified verbatim)."
 }
