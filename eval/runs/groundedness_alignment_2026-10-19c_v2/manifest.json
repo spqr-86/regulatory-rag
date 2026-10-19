@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "status": "built_awaiting_human_labels",
+  "purpose": "fresh independent groundedness calibration for contract_version=2",
+  "groundedness_contract_version": 2,
+  "source": {
+    "path": "eval/runs/baseline_verified82_2026-10-19/outputs.jsonl",
+    "sha256": "e99a03ed7015bbf756aab8a218cec78794d64a83b9bd4689ddf4d66770ffe579",
+    "run_id": "eval-20261019T061803Z-691931cb",
+    "git_sha": "8b5f1b88d89933a94649f7bc37257e2a22ec6d11",
+    "index_snapshot": "build-j7ceu4r4"
+  },
+  "selection": {
+    "case_ids": [
+      "G074",
+      "G099",
+      "G082",
+      "G080",
+      "G103",
+      "G067",
+      "G071",
+      "G076",
+      "G079",
+      "G095",
+      "G060",
+      "G066"
+    ],
+    "rows": 12,
+    "regular": 9,
+    "false_premise": 3,
+    "method": "build.py: seeded (20261019) stratified random draw from 54 eligible baseline cases (nonempty context, no failure/abstain), excluding batches 1-2 and the 6 v1 groundedness contract failures.",
+    "limitations": [
+      "Development sample, 12 rows; no population accuracy claim.",
+      "No OOS, empty-context or target-error coverage.",
+      "Calibration cases overlap the 82-case assessment series; report agreement separately from baseline metrics.",
+      "Expected-0 rows are not guaranteed; if human labels are all 1, false passes stay unmeasured and a supplementary 0-batch is needed.",
+      "Judge feedback and reference answers excluded from reviewer packet."
+    ]
+  },
+  "batch_sha256": "1abc6c6030e7e01836e2f8844f1819307bc8e11cebbb3cbc9083ca1dd234dc0f",
+  "paid_calls": 0,
+  "external_writes": 0,
+  "human_labelled": 0,
+  "judge_scored": 0
+}
