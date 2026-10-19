@@ -1,0 +1,56 @@
+{
+  "provenance": {
+    "snapshot": "/home/petr/projects/ai/regulatory-rag/chroma_db.snapshots/build-8cs1plb3.snapshots/build-j7ceu4r4",
+    "snapshot_sha256": "00550da710318e979af4fe4ca80292b29afe8bbf1dee7ddc81caf0f5a6c32b20",
+    "labels": "eval/runs/gt_label_j7ceu4r4_2026-10-18/golden_retrieval_labeled.jsonl",
+    "labels_sha256": "ee0097eeb274a304abcb2aeeb6346b0cc976dc13b13b7aa3ce98595e80a1a2c1",
+    "sidecar": "eval/runs/parent_rule_2026-10-19/sidecar/parent_context.json",
+    "sidecar_sha256": "61d1c2e369e369c6758e828de4fe0e869b96607c331a779cdb8b727489217edb",
+    "command": "python scripts/analyze_parent_rule.py --snapshot /home/petr/projects/ai/regulatory-rag/chroma_db.snapshots/build-8cs1plb3.snapshots/build-j7ceu4r4 --labels eval/runs/gt_label_j7ceu4r4_2026-10-18/golden_retrieval_labeled.jsonl --sidecar eval/runs/parent_rule_2026-10-19/sidecar/parent_context.json --output-dir eval/runs/parent_rule_2026-10-19"
+  },
+  "questions": 192,
+  "nonempty_questions": 192,
+  "input_passages": 495,
+  "unique_chunks": 376,
+  "input_body_chars": 188335,
+  "input_formatted_chars": 247451,
+  "all": {
+    "selected": 488,
+    "emitted_parents": 372,
+    "children": 7,
+    "deduplicated": 116,
+    "truncated": 99,
+    "output_passages": 379,
+    "body_chars": 503655,
+    "formatted_chars": 547769,
+    "replacement_fraction": 0.9858585858585859
+  },
+  "rule": {
+    "selected": 159,
+    "emitted_parents": 127,
+    "children": 336,
+    "deduplicated": 32,
+    "truncated": 38,
+    "output_passages": 463,
+    "body_chars": 339582,
+    "formatted_chars": 394632,
+    "replacement_fraction": 0.3212121212121212
+  },
+  "rule_reasons": {
+    "child_not_preserved": 139,
+    "list_boundary": 8,
+    "missing_list_intro": 41,
+    "missing_sentence_start": 110,
+    "no_fragment_evidence": 190,
+    "no_parent": 7
+  },
+  "sidecar_sources": 19,
+  "sidecar_entries": 12754,
+  "sidecar_evidence": {
+    "list_boundary": 61,
+    "missing_list_intro": 474,
+    "missing_sentence_start": 3591,
+    "missing_table_header": 77,
+    "preserves_child": 7635
+  }
+}

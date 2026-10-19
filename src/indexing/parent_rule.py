@@ -35,6 +35,7 @@ class ParentRuleFeatures(BaseModel):
     missing_list_intro: bool = False
     missing_table_header: bool = False
     list_boundary: bool = False
+    missing_sentence_start: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,7 +66,12 @@ def rule_decision(
         return RuleDecision(False, "runtime_window_clipped")
     if not features.preserves_child:
         return RuleDecision(False, "child_not_preserved")
-    for name in ("missing_list_intro", "missing_table_header", "list_boundary"):
+    for name in (
+        "missing_list_intro",
+        "missing_table_header",
+        "list_boundary",
+        "missing_sentence_start",
+    ):
         if getattr(features, name):
             return RuleDecision(True, name)
     return RuleDecision(False, "no_fragment_evidence")
@@ -156,6 +162,16 @@ def build_rule_features(
         ):
             boundary = True
 
+    # A lowercase start strictly inside a paragraph means the sentence began in a
+    # neighbouring chunk; the window must restore that paragraph's beginning.
+    # A subitem missing only its marker token still reads as a whole sentence.
+    missing_start = body[:1].islower() and any(
+        start < child_span[0] < end
+        and window_span[0] <= start
+        and not (child_span[0] - start == 1 and _SUBITEM.match(paragraph))
+        for paragraph, (start, end) in zip(norm.paragraphs, spans)
+    )
+
     missing_header = False
     is_table = (
         meta.get("element_type") in ("table", "table_row")
@@ -182,4 +198,5 @@ def build_rule_features(
         missing_list_intro=missing_intro,
         missing_table_header=missing_header,
         list_boundary=boundary,
+        missing_sentence_start=missing_start,
     )

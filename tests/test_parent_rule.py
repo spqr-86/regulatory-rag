@@ -5,7 +5,7 @@ import hashlib
 
 import pytest
 
-from src.indexing.parent_rule import build_rule_features
+from src.indexing.parent_rule import RuleDecision, build_rule_features, rule_decision
 from src.indexing.parents.norms import Norm
 
 
@@ -84,3 +84,37 @@ def test_heading_prefix_does_not_supply_list_intro():
 
 def test_continuation_of_a_list_item_is_a_fragment():
     assert evidence(ITEM[3:80], [INTRO, ITEM, LAST]).missing_list_intro
+
+
+PART3 = (
+    "3. В случае изменения наименования рабочего места, не повлекших за собой "
+    "наступления оснований для проведения внеплановой специальной оценки условий "
+    "труда, внеплановая специальная оценка условий труда может не проводиться."
+)
+PART4 = "4. Решение о непроведении оценки принимается комиссией. Оно оформляется протоколом."
+
+
+def test_child_starting_mid_sentence_has_missing_sentence_start():
+    child = PART3[PART3.index("для проведения") :]
+    features = evidence(child, [PART3, PART4])
+    assert features.missing_sentence_start
+    decision = rule_decision(features, {}, child, len(PART3 + PART4))
+    assert decision == RuleDecision(True, "missing_sentence_start")
+
+
+@pytest.mark.parametrize(
+    "child", [PART3, PART4, PART4[PART4.index("Оно") :]], ids=["part", "next", "sentence"]
+)
+def test_child_starting_at_paragraph_or_sentence_is_not_cut(child):
+    assert not evidence(child, [PART3, PART4]).missing_sentence_start
+
+
+def test_window_without_sentence_start_cannot_fix_cut():
+    child = PART3[PART3.index("для проведения") :]
+    assert not evidence(child, [PART3, PART4], window=child).missing_sentence_start
+
+
+def test_list_item_missing_only_its_marker_is_not_a_cut_sentence():
+    item = "8) стоимость проезда работников к месту проведения отпуска и обратно;"
+    child = item[3:]
+    assert not evidence(child, ["7) расходы на лечение;", item]).missing_sentence_start
