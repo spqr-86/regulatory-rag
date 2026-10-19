@@ -265,3 +265,56 @@ def test_manifest_versions_effective_groundedness_policy(tmp_path):
     assert policy["groundedness_contract_version"] == 2
     assert policy["groundedness_max_tokens"] == 32000
     assert policy["quote_normalization_version"] == 2
+
+
+def _one_check(answer_quote, evidence_quote):
+    return json.dumps(
+        {
+            "contract_version": 2,
+            "checks": [
+                {
+                    "answer_quote": answer_quote,
+                    "evidence": [{"fragment_id": 1, "quote": evidence_quote}],
+                    "status": "supported",
+                    "reason": "r",
+                }
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "answer, context, answer_quote, evidence_quote",
+    [
+        # Batch 4 GD06: the stripped marker left "работодателем , однако".
+        (
+            "Форма утверждается работодателем [Фрагмент 1], однако сведения нужны.",
+            "[1] (HIGH) [Источник: X]\nФорма утверждается работодателем.",
+            "Форма утверждается работодателем, однако сведения нужны.",
+            "Форма утверждается работодателем.",
+        ),
+        # Batch 4 GD07: the source chunk itself has "(при наличии) .".
+        (
+            "Нужны стандарты.",
+            "[1] (HIGH) [Источник: X]\nпрофессиональным стандартам (при наличии) .",
+            "Нужны стандарты.",
+            "профессиональным стандартам (при наличии).",
+        ),
+    ],
+)
+def test_space_before_punctuation_is_typography(
+    answer, context, answer_quote, evidence_quote
+):
+    result = parse_groundedness(
+        _one_check(answer_quote, evidence_quote), answer, context
+    )
+    assert result["score"] == 1
+
+
+def test_space_before_punctuation_does_not_join_words():
+    with pytest.raises(JudgeFormatError):
+        parse_groundedness(
+            _one_check("Нужны стандарты.", "стандартам(при наличии)."),
+            "Нужны стандарты.",
+            "[1] (HIGH) [Источник: X]\nстандартам (при наличии) .",
+        )

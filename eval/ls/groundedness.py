@@ -31,6 +31,9 @@ _FRAGMENT_MARKER = re.compile(r"\[Фрагмент[^\]]*\]")
 _ELLIPSIS = re.compile(r"\.{3,}|…")
 # The judge writes the Ukrainian "і" for "и" (run3 GR12: 134 times in one reply).
 _HOMOGLYPHS = str.maketrans({"і": "и", "ё": "е"})
+# Batch 4: a stripped "[Фрагмент N]" leaves "работодателем , однако", chunks
+# carry "(при наличии) ."; the judge quotes both without the space.
+_SPACE_BEFORE_PUNCT = re.compile(r" (?=[.,;:!?»)])")
 # One edit away yet a different claim: such tokens must match exactly.
 _EXACT_TOKENS = re.compile(r"\d+|(?<!\w)(?:не|ни|нет|без)(?!\w)")
 
@@ -116,12 +119,8 @@ def _parse_v2(data: dict, answer: str, context: str) -> dict:
             raise JudgeFormatError("supported requires evidence")
         for evidence in check.evidence:
             fragment = fragments.get(evidence.fragment_id)
-            quote = _normalize(evidence.quote).translate(_HOMOGLYPHS)
-            if (
-                fragment is None
-                or not quote
-                or quote not in _normalize(fragment).translate(_HOMOGLYPHS)
-            ):
+            quote = _typography(evidence.quote)
+            if fragment is None or not quote or quote not in _typography(fragment):
                 raise JudgeFormatError(
                     "evidence quote must appear continuously in its declared fragment"
                 )
@@ -136,8 +135,11 @@ def _parse_v2(data: dict, answer: str, context: str) -> dict:
 def _quote_text(text: str) -> str:
     # The judge quotes answers without Markdown bold ("**") and inline fragment
     # markers; "__" stays, it is a blank-to-fill in normative forms.
-    text = _FRAGMENT_MARKER.sub("", text.replace("**", ""))
-    return _normalize(text).translate(_HOMOGLYPHS)
+    return _typography(_FRAGMENT_MARKER.sub("", text.replace("**", "")))
+
+
+def _typography(text: str) -> str:
+    return _SPACE_BEFORE_PUNCT.sub("", _normalize(text)).translate(_HOMOGLYPHS)
 
 
 def _closest_end(pattern: str, text: str) -> tuple[int, int]:
