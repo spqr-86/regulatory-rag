@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "status": "built_awaiting_human_labels",
+  "purpose": "v2 groundedness calibration with expected-0 rows (batch 3 had tn=0)",
+  "groundedness_contract_version": 2,
+  "source": {
+    "path": "eval/runs/baseline_verified82_2026-10-19/outputs.jsonl",
+    "sha256": "e99a03ed7015bbf756aab8a218cec78794d64a83b9bd4689ddf4d66770ffe579",
+    "run_id": "eval-20261019T061803Z-691931cb",
+    "git_sha": "8b5f1b88d89933a94649f7bc37257e2a22ec6d11",
+    "index_snapshot": "build-j7ceu4r4"
+  },
+  "selection": {
+    "case_ids": [
+      "G065",
+      "G078",
+      "G104",
+      "G064",
+      "G063",
+      "G061",
+      "G146",
+      "G083",
+      "G109",
+      "G107",
+      "G145",
+      "G091"
+    ],
+    "rows": 12,
+    "mutated": [
+      "G078",
+      "G104",
+      "G063",
+      "G146",
+      "G107",
+      "G145",
+      "G091"
+    ],
+    "natural": [
+      "G065",
+      "G064",
+      "G061",
+      "G083",
+      "G109"
+    ],
+    "method": "build.py: seeded (20261020) draw from 41 eligible baseline cases (batches 1-3 and 6 v1 contract failures excluded): 6 regular + 1 false_premise mutated with one hand-written unsupported claim each; 3 regular + 1 false_premise unchanged; plus G109 as a hard natural (quotes stitched across fragments 8+9 and 7+12).",
+    "mutation_kinds": [
+      "added_category",
+      "added_deadline",
+      "changed_number",
+      "conflated_norm",
+      "conflated_number",
+      "hedge_removed",
+      "unwarranted_conclusion"
+    ],
+    "limitations": [
+      "Development sample, 12 rows; no population accuracy claim.",
+      "Mutations are synthetic, written by the assistant: expected 0 by construction, one claim per answer; they test false passes, not the natural error rate.",
+      "Free screen of the 42 remaining answers found no natural unsupported claim; GD08 (G083) has a candidate on a mid-sentence fragment (doubt, Petr decides).",
+      "Calibration cases overlap the 82-case assessment series; mutated answers are not baseline answers and never enter baseline metrics.",
+      "Judge feedback and reference answers excluded from reviewer packet; mutations.json withheld from the judge."
+    ]
+  },
+  "batch_sha256": "e97f3a0cd75d4627604c119e7aebff4d17fa062af6c0ceed30077dcaf779f75f",
+  "paid_calls": 0,
+  "external_writes": 0,
+  "human_labelled": 0,
+  "judge_scored": 0
+}
