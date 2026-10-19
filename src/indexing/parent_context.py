@@ -15,9 +15,11 @@ from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from src.indexing.parent_rule import ParentRuleFeatures, rule_decision
 from src.indexing.parents.norms import Norm, words
 
 logger = logging.getLogger(__name__)
@@ -31,6 +33,8 @@ class ParentEntry(BaseModel):
     snapshot_sha256: str
     # Old v2 sidecars lack this bit: their precomputed window loss is unknown.
     truncated: bool = False
+    # Optional evidence: legacy v2 files still load; rule mode keeps their children.
+    rule: ParentRuleFeatures | None = None
 
 
 class ParentSidecar(BaseModel):
@@ -77,12 +81,15 @@ def _revision(path: Path) -> tuple:
         return ()
 
 
-def _identity() -> tuple:
+def _identity(sidecar_path: str = "") -> tuple:
     snapshot = active_snapshot()
     try:
         digest = snapshot_hash(snapshot)
     except (OSError, sqlite3.Error) as exc:
         digest = f"unavailable: {exc}"
+    if sidecar_path:
+        external = Path(sidecar_path).resolve()
+        return str(snapshot), digest, _revision(external), str(external)
     return str(snapshot), digest, _revision(snapshot / SIDECAR_NAME)
 
 
@@ -110,7 +117,9 @@ def _load_sidecar(identity: tuple) -> SidecarLoad:
     snapshot = Path(identity[0])
     try:
         sidecar = ParentSidecar.model_validate_json(
-            (snapshot / SIDECAR_NAME).read_bytes()
+            (
+                Path(identity[3]) if len(identity) > 3 else snapshot / SIDECAR_NAME
+            ).read_bytes()
         )
         if sidecar.version != 2:
             raise ValueError(
@@ -135,28 +144,64 @@ def _load_sidecar(identity: tuple) -> SidecarLoad:
         return SidecarLoad(None, reason)
 
 
-def parent_cache_version(max_chars: int) -> str:
-    return repr(("parent-context-v3-window-dedup", max_chars, _identity()))
+def parent_cache_version(
+    max_chars: int, *, mode: Literal["all", "rule"] = "all", sidecar_path: str = ""
+) -> str:
+    policy = (
+        "parent-context-v3-window-dedup" if mode == "all" else "parent-context-rule-v1"
+    )
+    return repr((policy, max_chars, _identity(sidecar_path)))
 
 
 def replace_parents(
-    passages: list[dict], max_chars: int = 3000, *, stats: ParentStats | None = None
+    passages: list[dict],
+    max_chars: int = 3000,
+    *,
+    stats: ParentStats | None = None,
+    mode: Literal["all", "rule"] = "all",
+    sidecar_path: str = "",
 ) -> list[dict]:
     """Replace known children; optionally report stage counts without mutating input."""
     stats = stats if stats is not None else ParentStats()
-    loaded = _load_sidecar(_identity())
+    if mode not in ("all", "rule"):
+        raise ValueError(f"Unknown parent mode: {mode}")
+    loaded = _load_sidecar(_identity(sidecar_path))
     sidecar = loaded.sidecar
     if sidecar is None:
         stats.children += len(passages)
         stats.unavailable_reason = loaded.reason
         return passages
+    return replace_from_sidecar(passages, sidecar, max_chars, stats=stats, mode=mode)
+
+
+def replace_from_sidecar(
+    passages: list[dict],
+    sidecar: ParentSidecar,
+    max_chars: int = 3000,
+    *,
+    stats: ParentStats | None = None,
+    mode: Literal["all", "rule"] = "all",
+) -> list[dict]:
+    """Pure replacement stage; caller must bind the sidecar to its input snapshot.
+
+    Runtime always enters through replace_parents (fingerprint validation). Offline
+    analysis can validate once for a whole batch without importing runtime settings.
+    """
+    if mode not in ("all", "rule"):
+        raise ValueError(f"Unknown parent mode: {mode}")
+    stats = stats if stats is not None else ParentStats()
     result, seen = [], {}
     for passage in passages:
         meta = passage.get("metadata") or {}
         source = meta.get("source") or passage.get("doc_id", "")
         cid = passage.get("chunk_id", meta.get("chunk_id"))
         entry = sidecar.entries.get(source, {}).get(str(cid))
-        if entry is None:
+        if entry is None or (
+            mode == "rule"
+            and not rule_decision(
+                entry.rule, meta, passage.get("text", ""), len(entry.text), max_chars
+            ).replace
+        ):
             stats.children += 1
             result.append(passage)
             continue

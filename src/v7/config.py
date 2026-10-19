@@ -7,6 +7,8 @@ Env vars use V7_ prefix (e.g. V7_HARD_GATE_THRESHOLD=0.80).
 
 from __future__ import annotations
 
+# ANCHOR: environment → validated V7 limits and opt-in parent context policy.
+# all/disabled defaults preserve the existing packing path; rule needs evidence.
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -53,7 +55,9 @@ class V7Config(BaseSettings):
     # Потолок итоговой выдачи complex-ветки: столько чанков видит генератор,
     # и выше этого k Hit Rate для complex_final не определён (issue #10).
     FINAL_MERGE_TOP_K: int = 24  # merged candidate size (evaluate_complex)
-    RERANK_CANDIDATE_CAP: int = 100  # hard limit on CrossEncoder input; prevents O(n) blowup on large section fetches
+    RERANK_CANDIDATE_CAP: int = (
+        100  # hard limit on CrossEncoder input; prevents O(n) blowup on large section fetches
+    )
     COMPLEX_TIMEOUT_MS: int = 1200
 
     # ── Retrieval engine ──────────────────────────────────────────────────
@@ -74,6 +78,9 @@ class V7Config(BaseSettings):
     # Упаковка отбрасывает всё, что не влезает, включая первый пассаж.
     PACK_TOKEN_BUDGET: int = 60000
     PARENT_CONTEXT_ENABLE: bool = False
+    PARENT_CONTEXT_MODE: Literal["all", "rule"] = "all"
+    # Empty keeps the snapshot-local sidecar; offline runs can use an external file.
+    PARENT_SIDECAR_PATH: str = ""
     PARENT_MAX_CHARS: int = 3000
     # Потолок СОБРАННОГО промпта (шаблон + запрос + контекст). Превышение —
     # ошибка на стадии сборки, а не тихая обрезка (спек §1).

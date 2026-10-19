@@ -21,6 +21,7 @@ from src.indexing.parent_context import (  # noqa: E402
     parent_window,
     snapshot_hash,
 )
+from src.indexing.parent_rule import build_rule_features  # noqa: E402
 from src.indexing.parents.align import AlignInput, align_document  # noqa: E402
 from src.indexing.parents.chunkers import (
     paragraphs_from_text,
@@ -38,7 +39,7 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
     ) as con:
         for i, key, value in con.execute(
             "select id,key,coalesce(string_value,cast(int_value as text)) from embedding_metadata "
-            "where key in ('source','chunk_id','chroma:document','parent_section','article','part','heading_path') order by id"
+            "where key in ('source','chunk_id','chroma:document','parent_section','article','part','heading_path','type','element_type','table_row_id') order by id"
         ):
             rows[i][key] = value
     for meta in rows.values():
@@ -88,6 +89,9 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
                 ),
                 truncated=len(window) < len(alignment.parent.text),
                 snapshot_sha256=digest,
+                rule=build_rule_features(
+                    meta, meta["chroma:document"], alignment.parent, window
+                ),
             )
             for meta, alignment in zip(chunks, aligned)
             if alignment.parent is not None
@@ -101,6 +105,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--source-docs", type=Path, default=Path("source_docs"))
+    parser.add_argument(
+        "--output", type=Path, help="External sidecar path; default: inside snapshot"
+    )
     args = parser.parse_args()
 
     def offline(*args, **kwargs):
@@ -109,7 +116,8 @@ def main() -> int:
     socket.socket = offline
     socket.create_connection = offline
     result = build_sidecar(args.snapshot, args.source_docs)
-    destination = args.snapshot / SIDECAR_NAME
+    destination = args.output or args.snapshot / SIDECAR_NAME
+    destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(".json.tmp")
     temporary.write_text(result.model_dump_json(indent=2), encoding="utf-8")
     temporary.replace(destination)

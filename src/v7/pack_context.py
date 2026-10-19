@@ -109,7 +109,11 @@ def candidate_version(
         + (query or "")
     )
     if v7_config.PARENT_CONTEXT_ENABLE:
-        raw += _SEP + parent_cache_version(v7_config.PARENT_MAX_CHARS)
+        raw += _SEP + parent_cache_version(
+            v7_config.PARENT_MAX_CHARS,
+            mode=v7_config.PARENT_CONTEXT_MODE,
+            sidecar_path=v7_config.PARENT_SIDECAR_PATH,
+        )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -218,7 +222,11 @@ def pack_context(
     if v7_config.PARENT_CONTEXT_ENABLE:
         parent_stats = ParentStats()
         working = replace_parents(
-            working, v7_config.PARENT_MAX_CHARS, stats=parent_stats
+            working,
+            v7_config.PARENT_MAX_CHARS,
+            stats=parent_stats,
+            mode=v7_config.PARENT_CONTEXT_MODE,
+            sidecar_path=v7_config.PARENT_SIDECAR_PATH,
         )
 
     packed = [{**p, "text": sanitize_for_llm(p.get("text", ""))} for p in working]
