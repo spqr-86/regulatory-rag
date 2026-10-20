@@ -14,6 +14,7 @@ action. Negative results are kept as first-class outcomes.
 | [cheap-model-selection](./cheap-model-selection.md) | which cheap model holds the threshold traps? | DeepSeek V4.1 Flash at 1/8 the cost of GPT-5 mini |
 | [showcase-default-golden-set](./showcase-default-golden-set.md) | does the showcase default hold on the golden set, what does it really cost? | 7.91 in-scope; real cost ~70% above baseline; p50 24 s |
 | [golden-set-effort-low](./golden-set-effort-low.md) | does the reasoning-effort fix hold on the full golden set? | p50 9.5 s, $0.0021/query, targets met; relevance 0.853 |
+| [generate-answer-v10-probe](./generate-answer-v10-probe.md) | do v9/v10 fix the 7 refusal failures; which are prompt and which retrieval? | 4/7 on v10; G079, G080 open (retrieval via query expansion) |
 
 Context, dataset cards and global threats to validity: [../README.md](../README.md),
 [../datasets.md](../datasets.md). Canonical current values:
