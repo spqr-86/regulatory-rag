@@ -32,6 +32,12 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
   and only looked for «нет» in the first 50 characters of an answer.
 
 ### Changed
+- `generate_answer` v9 → v10: silence of a norm is an answer. A general norm covers a special
+  case without its own rule; «обязан ли Y» with only Z regulated → «обязанность Y не
+  установлена, установлено Z»; no ban, order or sequence is read into a text that has none.
+  Labels «3а/3б» renamed so they no longer collide with question type 3a/3b. Targets G079,
+  G088 and the normative part of G095 from the v9 probe on 7 failures. Effect not yet
+  measured on a paid run.
 - `generate_answer` v8 → v9: «прямого ответа нет» only when no fragment norm supports a
   conclusion; a conclusion drawn from a cited norm is an answer, not a refusal; negative
   questions answer by the norm when it covers the asked object. Baseline 82: 14/24 wrong

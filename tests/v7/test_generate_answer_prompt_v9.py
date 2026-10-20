@@ -10,14 +10,13 @@ from src.infra.prompt_manager import PromptManager
 def _render(monkeypatch) -> str:
     monkeypatch.delenv("PROMPT_GENERATE_ANSWER_VERSION", raising=False)
     prompt = PromptManager().render(
-        "generate_answer", query="Q", context="[Фрагмент 1] текст", passages_count=1
+        "generate_answer",
+        version="v9",
+        query="Q",
+        context="[Фрагмент 1] текст",
+        passages_count=1,
     )
     return " ".join(prompt.split())
-
-
-@pytest.mark.unit
-def test_v9_is_the_active_generate_answer_version():
-    assert PromptManager().registry["generate_answer"]["active_version"] == "v9"
 
 
 @pytest.mark.unit
