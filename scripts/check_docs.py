@@ -109,7 +109,8 @@ def find_stale_terms(docs_dir: Path) -> list[StaleHit]:
             if IGNORE_MARKER in line:
                 continue
             for term in STALE_DENYLIST:
-                if term in line:
+                # A term ending in a version digit must not match a longer number (v1 ≠ v10).
+                if re.search(re.escape(term) + r"(?!\d)", line):
                     hits.append(StaleHit(path=md, line=i, term=term))
     return hits
 
