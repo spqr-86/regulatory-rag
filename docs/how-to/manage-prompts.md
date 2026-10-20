@@ -26,10 +26,11 @@ the three families above remain.
 
 ```yaml
 generate_answer:
-  active_version: "v8"
+  active_version: "v9"
   versions:
     v7: "agents/generate_answer_v7.j2"
     v8: "agents/generate_answer_v8.j2"
+    v9: "agents/generate_answer_v9.j2"
 ```
 
 ## Rendering in code

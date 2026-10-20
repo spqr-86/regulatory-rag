@@ -46,7 +46,7 @@ Defined in `src/v7/config.py` (env prefix `V7_`). Values below are the **runtime
 | V8_EXPAND_N | 3 | `V7_V8_EXPAND_N` | query reformulations generated when multi-query is on |
 
 ## prompts
-- generate_answer: v8
+- generate_answer: v9
 - query_expand: v1
 - applicability_retriever: v2
 - department_answer: v1

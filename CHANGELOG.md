@@ -32,6 +32,11 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
   and only looked for «нет» in the first 50 characters of an answer.
 
 ### Changed
+- `generate_answer` v8 → v9: «прямого ответа нет» only when no fragment norm supports a
+  conclusion; a conclusion drawn from a cited norm is an answer, not a refusal; negative
+  questions answer by the norm when it covers the asked object. Baseline 82: 14/24 wrong
+  answers opened with the refusal phrase, 7 of them with all labelled fragments in context.
+  Effect not yet measured on a paid run.
 - Renamed the "Department Q&A" mode to **Unit-scoped Q&A** in the docs; code identifiers
   (`src/department_qa/`, `DEPARTMENT_QA_MODE`) are unchanged.
 - README (EN+RU) cut from ~300 to ~185 lines: headline in one line, per-experiment tables

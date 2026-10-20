@@ -155,7 +155,7 @@ of queries never touch the complex path. Trap-set comparison:
 
 ---
 
-## 7. Prompt-as-code (versioned templates, `generate_answer` v8)
+## 7. Prompt-as-code (versioned templates, `generate_answer` v9)
 
 **Context.** Generation can still be wrong even with perfect retrieval — sycophancy
 (agreeing with a false premise) and value↔condition confusion (reporting the right number
@@ -164,8 +164,9 @@ under the wrong condition) are the dangerous failure modes for compliance.
 **Options.** (a) Inline prompt strings, edited ad hoc. (b) Versioned Jinja2 templates in a
 registry, switchable per env, iterated like code with A/B traces.
 
-**Choice.** Prompt-as-code: `prompts/` + `registry.yaml`, active `generate_answer` = v8
-(anti-sycophancy block + value↔condition binding). Pairs with §2 — abstain guards
+**Choice.** Prompt-as-code: `prompts/` + `registry.yaml`, active `generate_answer` = v9
+(v8's anti-sycophancy block + value↔condition binding; v9 narrows «прямого ответа нет» to
+cases where no fragment norm supports a conclusion). Pairs with §2 — abstain guards
 retrieval, the prompt guards generation.
 
 **Why.** Treating prompts as versioned artifacts makes regressions attributable: each
