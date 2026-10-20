@@ -25,7 +25,7 @@ from eval.ls.dataset import (
     build_examples,
     labels_index_snapshot,
 )
-from eval.ls.evaluators import CODE_EVALUATORS, summarize
+from eval.ls.evaluators import CODE_EVALUATORS, _result, summarize
 from eval.ls.groundedness import MAX_TOKENS as GROUNDEDNESS_MAX_TOKENS
 from eval.ls.groundedness import make_groundedness_evaluator
 from eval.ls.judge import make_citations_evaluator, make_correctness_evaluator
@@ -247,11 +247,21 @@ def consume_results(
 
 
 def _wrapped_evaluators(
-    examples, sink, usages, *, skip_judge, cancelled=None, only_judges=False
+    examples,
+    sink,
+    usages,
+    *,
+    skip_judge,
+    cancelled=None,
+    only_judges=False,
+    cases=None,
+    judges=None,
 ):
     references = {str(e.id): e for e in examples}
     evaluators = ([] if only_judges else list(CODE_EVALUATORS)) + (
-        [] if skip_judge else judge_evaluators()
+        []
+        if skip_judge
+        else [e for e in judge_evaluators() if not judges or e.__name__ in judges]
     )
     wrapped = []
     for evaluator in evaluators:
@@ -263,8 +273,13 @@ def _wrapped_evaluators(
             cancelled,
         )
 
-        def evaluate(run, example, audit=audit):
-            return audit(run, references[str(example.id)])
+        def evaluate(run, example, audit=audit, evaluator=evaluator):
+            reference = references[str(example.id)]
+            if cases and (reference.metadata or {}).get("case_id") not in cases:
+                # Partial rejudge: no call, no assessment row for the other cases.
+                keys = JUDGE_KEYS.get(evaluator.__name__, (evaluator.__name__,))
+                return {"results": [_result(k, None, "not_selected") for k in keys]}
+            return audit(run, reference)
 
         evaluate.__name__ = evaluator.__name__
         wrapped.append(evaluate)
@@ -439,7 +454,9 @@ def run_experiment(
     return results.experiment_name
 
 
-def rejudge(experiment, *, output_dir=None, current_references=False):
+def rejudge(
+    experiment, *, output_dir=None, current_references=False, cases=None, judges=None
+):
     """Judge stored runs against pinned references; never build a RAG target."""
     from langsmith import Client
 
@@ -493,6 +510,9 @@ def rejudge(experiment, *, output_dir=None, current_references=False):
             "source_run_ids": [str(r.id) for r in runs],
             "source_index_snapshot": (project.metadata or {}).get("index_snapshot"),
             "pipeline_cost_reused": True,
+            # Partial rejudge (20.10): the summary covers only these cases and judges.
+            "cases": sorted(cases) if cases else None,
+            "judges": sorted(judges) if judges else None,
             "index_snapshot": (project.metadata or {}).get("index_snapshot"),
             "pipeline_settings_used": False,
             "reference_csv_hashes": sorted(
@@ -518,6 +538,8 @@ def rejudge(experiment, *, output_dir=None, current_references=False):
             skip_judge=False,
             cancelled=cancelled,
             only_judges=True,
+            cases=set(cases) if cases else None,
+            judges=set(judges) if judges else None,
         ),
         max_concurrency=1,
         blocking=False,
@@ -548,6 +570,10 @@ def main(argv=None):
     parser.add_argument("--labels-snapshot", default=LABELS_SNAPSHOT)
     parser.add_argument("--rejudge", metavar="EXPERIMENT")
     parser.add_argument(
+        "--judges",
+        help=f"comma-separated, with --rejudge: {','.join(JUDGE_KEYS)}",
+    )
+    parser.add_argument(
         "--current-references",
         action="store_true",
         help="explicitly use current references, joined by UUID",
@@ -560,13 +586,20 @@ def main(argv=None):
             parser.error(
                 "--dry-run selects local cases; it cannot inspect a remote experiment"
             )
+        judges = args.judges.split(",") if args.judges else None
+        if judges and set(judges) - JUDGE_KEYS.keys():
+            parser.error(f"unknown judges: {sorted(set(judges) - JUDGE_KEYS.keys())}")
         return rejudge(
             args.rejudge,
             output_dir=args.output_dir,
             current_references=args.current_references,
+            cases=args.cases.split(",") if args.cases else None,
+            judges=judges,
         )
     if args.current_references:
         parser.error("--current-references requires --rejudge")
+    if args.judges:
+        parser.error("--judges requires --rejudge")
     return run_experiment(
         args.split,
         args.prefix,

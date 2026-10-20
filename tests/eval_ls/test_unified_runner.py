@@ -230,3 +230,73 @@ def test_empty_answer_never_gets_oos_credit_even_with_abstain_route():
         )["score"]
         is None
     )
+
+
+def test_rejudge_selection_calls_only_chosen_judge_on_chosen_cases(
+    tmp_path, monkeypatch
+):
+    import langsmith
+
+    calls = []
+    examples = {cid: example(cid) for cid in ("A", "B")}
+    runs = [
+        NS(
+            id=f"run-{cid}",
+            reference_example_id=cid,
+            inputs={"question": "Question"},
+            outputs={"answer": "ok", "context": "evidence", "elapsed_sec": 1},
+            error=None,
+        )
+        for cid in examples
+    ]
+
+    def correctness(inputs, outputs, reference_outputs):
+        calls.append("correctness")
+        return [{"key": "correctness", "score": 1, "comment": "pass"}]
+
+    def citations(inputs, outputs, reference_outputs):
+        calls.append("citations")
+        return [{"key": "citations", "score": 1, "comment": "pass"}]
+
+    class Results:
+        def __iter__(self):
+            for r in runs:
+                e = examples[r.reference_example_id]
+                scores = []
+                for ev in self.evaluators:
+                    scores += [NS(**s) for s in ev(r, e)["results"]]
+                yield {
+                    "run": r,
+                    "example": e,
+                    "evaluation_results": {"results": scores},
+                }
+
+    class Client:
+        def read_project(self, **kw):
+            return NS(metadata={"dataset_version": "v1"}, reference_dataset_id="d")
+
+        def list_runs(self, **kw):
+            return runs
+
+        def list_examples(self, **kw):
+            return list(examples.values())
+
+        def evaluate(self, experiment, **kw):
+            result = Results()
+            result.evaluators = kw["evaluators"]
+            return result
+
+    monkeypatch.setattr(langsmith, "Client", Client)
+    monkeypatch.setattr(run, "judge_evaluators", lambda: [correctness, citations])
+    run.rejudge("source", output_dir=tmp_path, cases=["B"], judges=["correctness"])
+    assert calls == ["correctness"]
+    assessments = (tmp_path / "assessments.jsonl").read_text().splitlines()
+    assert [json.loads(a)["case_id"] for a in assessments] == ["B"]
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert manifest["cases"] == ["B"] and manifest["judges"] == ["correctness"]
+
+
+def test_rejudge_rejects_unknown_judge(monkeypatch):
+    monkeypatch.setattr(run, "judge_evaluators", lambda: [])
+    with pytest.raises(SystemExit):
+        run.main(["--paid", "--rejudge", "x", "--judges", "nope"])
