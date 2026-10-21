@@ -701,7 +701,7 @@ def test_item_parent_puts_clause_number_into_fragment_header(sidecar):
     write([(1, "law::item:13:18", "13. Первичный инструктаж")])
     result = packed([passage()])["final_context"][0]
     assert result["metadata"]["clause"] == "13"
-    assert "Пункт: 13]" in format_generation_context([result])
+    assert "Пункт: 13; Реквизит: law п.13]" in format_generation_context([result])
 
 
 @pytest.mark.parametrize(

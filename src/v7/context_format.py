@@ -66,7 +66,19 @@ def _chunk_header(i: int, passage: dict) -> str:
             ):
                 value += f"–{meta['part_end']}"
             fields.append(f"{label}: {value}")
+    # The model copies header fields into citations but drops the document when
+    # it has to assemble «Док п.X» itself (G006, G008, G044).
+    if citation := _ready_citation(src, meta):
+        fields.append(f"Реквизит: {citation}")
     return f"[{i + 1}] ({score}) [{'; '.join(fields)}]"
+
+
+def _ready_citation(src: str, meta: dict) -> str:
+    doc = src.removesuffix(".md")
+    for key, abbr in (("clause", "п."), ("point", "п."), ("article", "ст.")):
+        if meta.get(key) not in (None, ""):
+            return f"{doc} {abbr}{meta[key]}"
+    return ""
 
 
 def format_generation_context(passages: List[dict]) -> str:
