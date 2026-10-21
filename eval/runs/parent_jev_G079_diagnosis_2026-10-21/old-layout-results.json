@@ -1,0 +1,27 @@
+{
+  "results": [
+    {
+      "key": "G07907",
+      "variant": "window_id",
+      "model": "typesafe/jev-1.14-20261014",
+      "score": 0.25,
+      "usage": {
+        "input_tokens": 2185,
+        "output_tokens": 22,
+        "cost": 9.177e-05
+      }
+    },
+    {
+      "key": "G07908",
+      "variant": "full_id",
+      "model": "typesafe/jev-1.14-20261014",
+      "score": 0.38,
+      "usage": {
+        "input_tokens": 3375,
+        "output_tokens": 22,
+        "cost": 0.00014175
+      }
+    }
+  ],
+  "shared_accounted_cost_usd": 0.0020418719999999997
+}

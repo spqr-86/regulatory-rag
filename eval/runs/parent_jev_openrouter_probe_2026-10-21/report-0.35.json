@@ -1,0 +1,552 @@
+{
+  "summary": {
+    "threshold": 0.35,
+    "requested_cases": 8,
+    "scored_cases": 8,
+    "comparable_nonempty_cases": 8,
+    "failed_cases": 0,
+    "empty_selections": 0,
+    "missing_cases": 0,
+    "pending_cases": 0,
+    "all_prompt_chars_on_nonempty": 231562,
+    "selected_prompt_chars_on_nonempty": 145635,
+    "cost_incomplete": false,
+    "jev_provider_usd_on_scored": 0.00316113,
+    "jev_rate_card_usd_on_scored": 0.0031611300000000003,
+    "quality_measured": false,
+    "paired_answer_cases": 0,
+    "generation_provider_cost_usd": {
+      "all": 0,
+      "jev": 0
+    },
+    "generation_unknown_cost_calls": {
+      "all": 0,
+      "jev": 0
+    }
+  },
+  "cases": [
+    {
+      "case_id": "G002",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        13,
+        15
+      ],
+      "scores": {
+        "fragment_1": 0.97,
+        "fragment_2": 0.99,
+        "fragment_3": 0.78,
+        "fragment_4": 0.79,
+        "fragment_5": 0.85,
+        "fragment_6": 0.63,
+        "fragment_7": 0.57,
+        "fragment_8": 0.77,
+        "fragment_9": 0.38,
+        "fragment_10": 0.38,
+        "fragment_11": 0.14,
+        "fragment_12": 0.21,
+        "fragment_13": 0.77,
+        "fragment_14": 0.17,
+        "fragment_15": 0.44
+      },
+      "initial_chunks": 15,
+      "final_chunks": 13,
+      "all_prompt_chars": 24617,
+      "selected_prompt_chars": 20541,
+      "labelled_raw_hits_before": [
+        "2464.md#22",
+        "2464.md#32"
+      ],
+      "labelled_raw_hits_kept": [
+        "2464.md#22",
+        "2464.md#32"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.000299754,
+      "provider_cost_usd": 0.000299754,
+      "context_dropped_by_pack": 0
+    },
+    {
+      "case_id": "G043",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        10
+      ],
+      "scores": {
+        "fragment_1": 0.94,
+        "fragment_2": 0.34,
+        "fragment_3": 0.53,
+        "fragment_4": 0.26,
+        "fragment_5": 0.42,
+        "fragment_6": 0.5,
+        "fragment_7": 0.54,
+        "fragment_8": 0.13,
+        "fragment_9": 0.2,
+        "fragment_10": 0.53,
+        "fragment_11": 0.21,
+        "fragment_12": 0.29,
+        "fragment_13": 0.03,
+        "fragment_14": 0.19
+      },
+      "initial_chunks": 14,
+      "final_chunks": 5,
+      "all_prompt_chars": 24733,
+      "selected_prompt_chars": 12357,
+      "labelled_raw_hits_before": [
+        "2464.md#208"
+      ],
+      "labelled_raw_hits_kept": [
+        "2464.md#208"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.000288624,
+      "provider_cost_usd": 0.000288624,
+      "context_dropped_by_pack": 0
+    },
+    {
+      "case_id": "G044",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        1,
+        5,
+        8,
+        11,
+        15
+      ],
+      "scores": {
+        "fragment_1": 0.96,
+        "fragment_2": 0.13,
+        "fragment_3": 0.24,
+        "fragment_4": 0.12,
+        "fragment_5": 0.52,
+        "fragment_6": 0.11,
+        "fragment_7": 0.08,
+        "fragment_8": 0.37,
+        "fragment_9": 0.18,
+        "fragment_10": 0.23,
+        "fragment_11": 0.43,
+        "fragment_12": 0.07,
+        "fragment_13": 0.16,
+        "fragment_14": 0.14,
+        "fragment_15": 0.49
+      },
+      "initial_chunks": 15,
+      "final_chunks": 5,
+      "all_prompt_chars": 26468,
+      "selected_prompt_chars": 13012,
+      "labelled_raw_hits_before": [
+        "2464.md#185"
+      ],
+      "labelled_raw_hits_kept": [
+        "2464.md#185"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.000287112,
+      "provider_cost_usd": 0.000287112,
+      "context_dropped_by_pack": 0
+    },
+    {
+      "case_id": "G058",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        16,
+        17,
+        19,
+        20,
+        21
+      ],
+      "scores": {
+        "fragment_1": 0.57,
+        "fragment_2": 0.51,
+        "fragment_3": 0.4,
+        "fragment_4": 0.3,
+        "fragment_5": 0.35,
+        "fragment_6": 0.73,
+        "fragment_7": 0.52,
+        "fragment_8": 0.84,
+        "fragment_9": 0.55,
+        "fragment_10": 0.45,
+        "fragment_11": 0.7,
+        "fragment_12": 0.4,
+        "fragment_13": 0.37,
+        "fragment_14": 0.53,
+        "fragment_15": 0.31,
+        "fragment_16": 0.45,
+        "fragment_17": 0.44,
+        "fragment_18": 0.24,
+        "fragment_19": 0.62,
+        "fragment_20": 0.56,
+        "fragment_21": 0.42,
+        "fragment_22": 0.33,
+        "fragment_23": 0.31,
+        "fragment_24": 0.29
+      },
+      "initial_chunks": 24,
+      "final_chunks": 17,
+      "all_prompt_chars": 31548,
+      "selected_prompt_chars": 26420,
+      "labelled_raw_hits_before": [
+        "2464.md#33"
+      ],
+      "labelled_raw_hits_kept": [
+        "2464.md#33"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.0004898880000000001,
+      "provider_cost_usd": 0.000489888,
+      "context_dropped_by_pack": 0
+    },
+    {
+      "case_id": "G005",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        1,
+        2,
+        3,
+        6,
+        8,
+        9,
+        10,
+        12,
+        13,
+        17,
+        19,
+        24
+      ],
+      "scores": {
+        "fragment_1": 0.89,
+        "fragment_2": 0.66,
+        "fragment_3": 0.55,
+        "fragment_4": 0.12,
+        "fragment_5": 0.08,
+        "fragment_6": 0.7,
+        "fragment_7": 0.07,
+        "fragment_8": 0.44,
+        "fragment_9": 0.79,
+        "fragment_10": 0.8,
+        "fragment_11": 0.05,
+        "fragment_12": 0.8,
+        "fragment_13": 0.63,
+        "fragment_14": 0.04,
+        "fragment_15": 0.05,
+        "fragment_16": 0.13,
+        "fragment_17": 0.7,
+        "fragment_18": 0.1,
+        "fragment_19": 0.41,
+        "fragment_20": 0.22,
+        "fragment_21": 0.28,
+        "fragment_22": 0.15,
+        "fragment_23": 0.27,
+        "fragment_24": 0.88
+      },
+      "initial_chunks": 24,
+      "final_chunks": 11,
+      "all_prompt_chars": 33007,
+      "selected_prompt_chars": 18136,
+      "labelled_raw_hits_before": [
+        "2464.md#40",
+        "2464.md#46",
+        "2464.md#47"
+      ],
+      "labelled_raw_hits_kept": [
+        "2464.md#40",
+        "2464.md#46",
+        "2464.md#47"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.000488838,
+      "provider_cost_usd": 0.000488838,
+      "context_dropped_by_pack": 0
+    },
+    {
+      "case_id": "G020",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        1,
+        2,
+        6,
+        9,
+        11,
+        13,
+        23
+      ],
+      "scores": {
+        "fragment_1": 0.96,
+        "fragment_2": 0.67,
+        "fragment_3": 0.26,
+        "fragment_4": 0.29,
+        "fragment_5": 0.34,
+        "fragment_6": 0.37,
+        "fragment_7": 0.3,
+        "fragment_8": 0.31,
+        "fragment_9": 0.59,
+        "fragment_10": 0.17,
+        "fragment_11": 0.42,
+        "fragment_12": 0.28,
+        "fragment_13": 0.38,
+        "fragment_14": 0.22,
+        "fragment_15": 0.15,
+        "fragment_16": 0.32,
+        "fragment_17": 0.26,
+        "fragment_18": 0.23,
+        "fragment_19": 0.18,
+        "fragment_20": 0.12,
+        "fragment_21": 0.33,
+        "fragment_22": 0.12,
+        "fragment_23": 0.37,
+        "fragment_24": 0.31
+      },
+      "initial_chunks": 24,
+      "final_chunks": 10,
+      "all_prompt_chars": 27902,
+      "selected_prompt_chars": 21226,
+      "labelled_raw_hits_before": [
+        "29н.pdf#404"
+      ],
+      "labelled_raw_hits_kept": [
+        "29н.pdf#404"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.000467418,
+      "provider_cost_usd": 0.000467418,
+      "context_dropped_by_pack": 0
+    },
+    {
+      "case_id": "G079",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        9,
+        18,
+        24
+      ],
+      "scores": {
+        "fragment_1": 0.19,
+        "fragment_2": 0.08,
+        "fragment_3": 0.19,
+        "fragment_4": 0.12,
+        "fragment_5": 0.3,
+        "fragment_6": 0.07,
+        "fragment_7": 0.08,
+        "fragment_8": 0.14,
+        "fragment_9": 0.37,
+        "fragment_10": 0.04,
+        "fragment_11": 0.05,
+        "fragment_12": 0.1,
+        "fragment_13": 0.04,
+        "fragment_14": 0.04,
+        "fragment_15": 0.07,
+        "fragment_16": 0.07,
+        "fragment_17": 0.04,
+        "fragment_18": 0.76,
+        "fragment_19": 0.06,
+        "fragment_20": 0.05,
+        "fragment_21": 0.13,
+        "fragment_22": 0.14,
+        "fragment_23": 0.1,
+        "fragment_24": 0.48
+      },
+      "initial_chunks": 24,
+      "final_chunks": 3,
+      "all_prompt_chars": 27709,
+      "selected_prompt_chars": 13693,
+      "labelled_raw_hits_before": [
+        "426-ФЗ.pdf#177"
+      ],
+      "labelled_raw_hits_kept": [
+        "426-ФЗ.pdf#177"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.0005040000000000001,
+      "provider_cost_usd": 0.000504,
+      "context_dropped_by_pack": 0
+    },
+    {
+      "case_id": "G080",
+      "status": "ok",
+      "generation": {
+        "all": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        },
+        "jev": {
+          "answered": false,
+          "call_present": false,
+          "provider_cost_usd": null,
+          "cost_unknown": false
+        }
+      },
+      "selected_ids": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        13,
+        14
+      ],
+      "scores": {
+        "fragment_1": 0.6,
+        "fragment_2": 0.33,
+        "fragment_3": 0.6,
+        "fragment_4": 0.24,
+        "fragment_5": 0.72,
+        "fragment_6": 0.7,
+        "fragment_7": 0.56,
+        "fragment_8": 0.91,
+        "fragment_9": 0.58,
+        "fragment_10": 0.29,
+        "fragment_11": 0.24,
+        "fragment_12": 0.3,
+        "fragment_13": 0.68,
+        "fragment_14": 0.77,
+        "fragment_15": 0.26,
+        "fragment_16": 0.04,
+        "fragment_17": 0.25
+      },
+      "initial_chunks": 17,
+      "final_chunks": 8,
+      "all_prompt_chars": 35578,
+      "selected_prompt_chars": 20250,
+      "labelled_raw_hits_before": [
+        "426-ФЗ.pdf#197"
+      ],
+      "labelled_raw_hits_kept": [
+        "426-ФЗ.pdf#197"
+      ],
+      "labelled_raw_hits_dropped": [],
+      "rate_card_cost_usd": 0.000335496,
+      "provider_cost_usd": 0.000335496,
+      "context_dropped_by_pack": 0
+    }
+  ]
+}

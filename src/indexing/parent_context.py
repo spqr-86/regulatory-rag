@@ -56,9 +56,14 @@ class ParentSidecar(BaseModel):
     entries: dict[str, dict[str, ParentEntry]]
     norms: dict[str, dict[str, StoredNorm]] = Field(default_factory=dict)
     source_sha256: dict[str, str] = Field(default_factory=dict)
+    # Optional preparation findings; old frozen sidecars retain their old policy.
+    norm_structure_issues: dict[str, dict[str, list[str]]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def bind_full_norms(self):
+        for source, findings in self.norm_structure_issues.items():
+            if any(pid not in self.norms.get(source, {}) for pid in findings):
+                raise ValueError("Structure finding has no source-local norm")
         if self.version == 3:
             for source, entries in self.entries.items():
                 for entry in entries.values():

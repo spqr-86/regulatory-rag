@@ -1,0 +1,501 @@
+{
+  "summary": {
+    "threshold": 0.35,
+    "requested_cases": 16,
+    "scored_cases": 0,
+    "provider_cost_usd": 0,
+    "unknown_cost_calls": 0,
+    "quality_measured": false,
+    "generation_calls": 0
+  },
+  "cases": [
+    {
+      "case_id": "G002",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G002P0001": "not_scored",
+        "G002P0003": "not_scored",
+        "G002P0004": "not_scored",
+        "G002P0005": "not_scored",
+        "G002P0006": "not_scored",
+        "G002P0007": "not_scored",
+        "G002P0008": "not_scored",
+        "G002P0009": "not_scored",
+        "G002P0012": "not_scored",
+        "G002P0013": "not_scored",
+        "G002P0014": "not_scored",
+        "G002P0016": "not_scored",
+        "G002P0017": "not_scored",
+        "G002P0018": "not_scored"
+      },
+      "candidate_units": 18,
+      "forced_keep_ids": [
+        2,
+        10,
+        11,
+        15
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G043",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G043P0001": "not_scored",
+        "G043P0002": "not_scored",
+        "G043P0003": "not_scored",
+        "G043P0004": "not_scored",
+        "G043P0005": "not_scored",
+        "G043P0006": "not_scored",
+        "G043P0007": "not_scored",
+        "G043P0008": "not_scored",
+        "G043P0009": "not_scored",
+        "G043P0010": "not_scored",
+        "G043P0011": "not_scored"
+      },
+      "candidate_units": 11,
+      "forced_keep_ids": [],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G044",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G044P0001": "not_scored",
+        "G044P0002": "not_scored",
+        "G044P0004": "not_scored",
+        "G044P0006": "not_scored",
+        "G044P0007": "not_scored",
+        "G044P0009": "not_scored",
+        "G044P0010": "not_scored",
+        "G044P0011": "not_scored",
+        "G044P0012": "not_scored",
+        "G044P0013": "not_scored",
+        "G044P0014": "not_scored",
+        "G044P0015": "not_scored",
+        "G044P0016": "not_scored",
+        "G044P0017": "not_scored",
+        "G044P0018": "not_scored"
+      },
+      "candidate_units": 18,
+      "forced_keep_ids": [
+        3,
+        5,
+        8
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G058",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G058P0001": "not_scored",
+        "G058P0003": "not_scored",
+        "G058P0004": "not_scored",
+        "G058P0005": "not_scored",
+        "G058P0006": "not_scored",
+        "G058P0007": "not_scored",
+        "G058P0008": "not_scored",
+        "G058P0009": "not_scored",
+        "G058P0010": "not_scored",
+        "G058P0011": "not_scored",
+        "G058P0012": "not_scored",
+        "G058P0013": "not_scored",
+        "G058P0014": "not_scored",
+        "G058P0015": "not_scored",
+        "G058P0016": "not_scored",
+        "G058P0017": "not_scored",
+        "G058P0018": "not_scored",
+        "G058P0019": "not_scored",
+        "G058P0020": "not_scored",
+        "G058P0021": "not_scored",
+        "G058P0022": "not_scored"
+      },
+      "candidate_units": 22,
+      "forced_keep_ids": [
+        2
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G005",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G005P0002": "not_scored",
+        "G005P0003": "not_scored",
+        "G005P0004": "not_scored",
+        "G005P0005": "not_scored",
+        "G005P0006": "not_scored",
+        "G005P0007": "not_scored",
+        "G005P0008": "not_scored",
+        "G005P0010": "not_scored",
+        "G005P0011": "not_scored",
+        "G005P0013": "not_scored",
+        "G005P0015": "not_scored",
+        "G005P0016": "not_scored",
+        "G005P0017": "not_scored",
+        "G005P0018": "not_scored",
+        "G005P0020": "not_scored"
+      },
+      "candidate_units": 20,
+      "forced_keep_ids": [
+        1,
+        9,
+        12,
+        14,
+        19
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G020",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G020P0011": "not_scored"
+      },
+      "candidate_units": 26,
+      "forced_keep_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G079",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G079P0001": "not_scored",
+        "G079P0002": "not_scored",
+        "G079P0003": "not_scored",
+        "G079P0004": "not_scored",
+        "G079P0005": "not_scored",
+        "G079P0006": "not_scored",
+        "G079P0007": "not_scored",
+        "G079P0008": "not_scored",
+        "G079P0010": "not_scored",
+        "G079P0012": "not_scored",
+        "G079P0013": "not_scored",
+        "G079P0014": "not_scored"
+      },
+      "candidate_units": 14,
+      "forced_keep_ids": [
+        9,
+        11
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G080",
+      "cohort": "fixed8",
+      "status": "not_scored",
+      "request_statuses": {
+        "G080P0001": "not_scored",
+        "G080P0002": "not_scored",
+        "G080P0003": "not_scored",
+        "G080P0005": "not_scored",
+        "G080P0006": "not_scored",
+        "G080P0009": "not_scored",
+        "G080P0012": "not_scored",
+        "G080P0013": "not_scored",
+        "G080P0014": "not_scored",
+        "G080P0015": "not_scored"
+      },
+      "candidate_units": 15,
+      "forced_keep_ids": [
+        4,
+        7,
+        8,
+        10,
+        11
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G001",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G001P0001": "not_scored",
+        "G001P0002": "not_scored",
+        "G001P0003": "not_scored",
+        "G001P0004": "not_scored",
+        "G001P0005": "not_scored",
+        "G001P0007": "not_scored",
+        "G001P0008": "not_scored",
+        "G001P0009": "not_scored",
+        "G001P0010": "not_scored",
+        "G001P0011": "not_scored",
+        "G001P0012": "not_scored",
+        "G001P0013": "not_scored",
+        "G001P0014": "not_scored",
+        "G001P0016": "not_scored",
+        "G001P0017": "not_scored"
+      },
+      "candidate_units": 17,
+      "forced_keep_ids": [
+        6,
+        15
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G006",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G006P0001": "not_scored",
+        "G006P0002": "not_scored",
+        "G006P0003": "not_scored",
+        "G006P0004": "not_scored",
+        "G006P0005": "not_scored",
+        "G006P0006": "not_scored",
+        "G006P0007": "not_scored",
+        "G006P0008": "not_scored",
+        "G006P0010": "not_scored",
+        "G006P0011": "not_scored",
+        "G006P0012": "not_scored",
+        "G006P0013": "not_scored",
+        "G006P0014": "not_scored",
+        "G006P0015": "not_scored"
+      },
+      "candidate_units": 18,
+      "forced_keep_ids": [
+        9,
+        16,
+        17,
+        18
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G008",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G008P0001": "not_scored",
+        "G008P0002": "not_scored",
+        "G008P0003": "not_scored",
+        "G008P0005": "not_scored",
+        "G008P0006": "not_scored",
+        "G008P0007": "not_scored",
+        "G008P0008": "not_scored",
+        "G008P0009": "not_scored",
+        "G008P0011": "not_scored",
+        "G008P0012": "not_scored",
+        "G008P0013": "not_scored",
+        "G008P0014": "not_scored",
+        "G008P0015": "not_scored",
+        "G008P0016": "not_scored",
+        "G008P0017": "not_scored",
+        "G008P0018": "not_scored",
+        "G008P0019": "not_scored"
+      },
+      "candidate_units": 19,
+      "forced_keep_ids": [
+        4,
+        10
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G009",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G009P0001": "not_scored",
+        "G009P0002": "not_scored",
+        "G009P0003": "not_scored",
+        "G009P0004": "not_scored",
+        "G009P0006": "not_scored",
+        "G009P0007": "not_scored",
+        "G009P0008": "not_scored",
+        "G009P0011": "not_scored",
+        "G009P0012": "not_scored",
+        "G009P0013": "not_scored",
+        "G009P0014": "not_scored"
+      },
+      "candidate_units": 14,
+      "forced_keep_ids": [
+        5,
+        9,
+        10
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G010",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G010P0001": "not_scored",
+        "G010P0003": "not_scored",
+        "G010P0004": "not_scored",
+        "G010P0005": "not_scored",
+        "G010P0006": "not_scored",
+        "G010P0008": "not_scored",
+        "G010P0009": "not_scored",
+        "G010P0011": "not_scored",
+        "G010P0012": "not_scored",
+        "G010P0013": "not_scored",
+        "G010P0014": "not_scored",
+        "G010P0015": "not_scored",
+        "G010P0017": "not_scored",
+        "G010P0018": "not_scored",
+        "G010P0019": "not_scored"
+      },
+      "candidate_units": 19,
+      "forced_keep_ids": [
+        2,
+        7,
+        10,
+        16
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G013",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G013P0001": "not_scored",
+        "G013P0002": "not_scored",
+        "G013P0003": "not_scored",
+        "G013P0004": "not_scored",
+        "G013P0006": "not_scored",
+        "G013P0007": "not_scored",
+        "G013P0008": "not_scored",
+        "G013P0009": "not_scored",
+        "G013P0010": "not_scored",
+        "G013P0011": "not_scored",
+        "G013P0012": "not_scored",
+        "G013P0013": "not_scored",
+        "G013P0015": "not_scored",
+        "G013P0017": "not_scored",
+        "G013P0019": "not_scored",
+        "G013P0021": "not_scored",
+        "G013P0022": "not_scored"
+      },
+      "candidate_units": 22,
+      "forced_keep_ids": [
+        5,
+        14,
+        16,
+        18,
+        20
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G015",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G015P0001": "not_scored",
+        "G015P0002": "not_scored",
+        "G015P0003": "not_scored",
+        "G015P0005": "not_scored",
+        "G015P0006": "not_scored",
+        "G015P0008": "not_scored",
+        "G015P0009": "not_scored",
+        "G015P0010": "not_scored",
+        "G015P0011": "not_scored",
+        "G015P0013": "not_scored",
+        "G015P0014": "not_scored",
+        "G015P0015": "not_scored",
+        "G015P0016": "not_scored",
+        "G015P0017": "not_scored",
+        "G015P0018": "not_scored",
+        "G015P0019": "not_scored",
+        "G015P0021": "not_scored",
+        "G015P0022": "not_scored",
+        "G015P0023": "not_scored",
+        "G015P0024": "not_scored",
+        "G015P0025": "not_scored",
+        "G015P0026": "not_scored"
+      },
+      "candidate_units": 26,
+      "forced_keep_ids": [
+        4,
+        7,
+        12,
+        20
+      ],
+      "scores": {},
+      "quality_measured": false
+    },
+    {
+      "case_id": "G017",
+      "cohort": "fresh_for_jev",
+      "status": "not_scored",
+      "request_statuses": {
+        "G017P0002": "not_scored",
+        "G017P0003": "not_scored",
+        "G017P0004": "not_scored",
+        "G017P0006": "not_scored",
+        "G017P0007": "not_scored",
+        "G017P0008": "not_scored",
+        "G017P0009": "not_scored",
+        "G017P0011": "not_scored",
+        "G017P0012": "not_scored",
+        "G017P0013": "not_scored",
+        "G017P0015": "not_scored",
+        "G017P0016": "not_scored",
+        "G017P0017": "not_scored"
+      },
+      "candidate_units": 18,
+      "forced_keep_ids": [
+        1,
+        5,
+        10,
+        14,
+        18
+      ],
+      "scores": {},
+      "quality_measured": false
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "new_tests": 18,
+  "offline_gate": {
+    "passed": 2029,
+    "failed": 2,
+    "known_failures": [
+      "tests/v7/test_runner.py::TestWiring::test_default_writer_appends_to_the_configured_journal",
+      "tests/v7/test_runner.py::TestWiring::test_jsonl_stays_the_default_writer"
+    ],
+    "xfailed": 3,
+    "deselected": 5,
+    "log": "/tmp/parent-structure-packed-gate.log"
+  },
+  "black": "passed",
+  "ruff": "passed",
+  "check_docs_ci": "passed",
+  "git_diff_check": "passed",
+  "new_paid_calls": 0,
+  "new_index_activated": false,
+  "corpus_audit": {
+    "source_content_preserved": 19,
+    "norm_partitions": 2563,
+    "parts": 7704,
+    "ready_documents": 13,
+    "needs_review_documents": 6,
+    "oversized_parts": 2
+  },
+  "prepared_jev_probe": {
+    "cases": 16,
+    "whole_units": 299,
+    "requests": 228,
+    "forced_keep_units": 72,
+    "output": "eval/runs/parent_jev_structural_packed_2026-10-21"
+  }
+}

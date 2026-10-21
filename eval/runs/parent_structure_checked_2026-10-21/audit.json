@@ -1,0 +1,313 @@
+{
+  "summary": {
+    "version": "evidence-structure-v1",
+    "file": "evidence-structure.json",
+    "sha256": "d8dec75fb31a4f998dae881f09f1b7f40bba173fd804279c1bc7d5ba073fbe1d",
+    "documents": 19,
+    "ready": 13,
+    "needs_review": 6,
+    "issues": {
+      "1206.md": [
+        "unknown_table_headers"
+      ],
+      "223н.pdf": [
+        "flattened_pdf_appendix"
+      ],
+      "236.md": [
+        "unknown_table_headers"
+      ],
+      "29н.pdf": [
+        "flattened_pdf_appendix"
+      ],
+      "696н.md": [
+        "unknown_table_headers"
+      ],
+      "776н.pdf": [
+        "oversized_structural_part",
+        "flattened_pdf_appendix"
+      ]
+    }
+  },
+  "snapshot_sha256": "d281c6b90b0b9ed709cf23c654e5bfe0617948a287b2c22b52f864f65feadddd",
+  "sidecar_sha256": "90bc18aa8551dbf784abb85ad31a22b4a97a7fe08f455c402721877784c949bd",
+  "source_content_preserved": 19,
+  "partitions_validated": 2563,
+  "parts": 7704,
+  "old_large_norms": [
+    {
+      "source": "1206.md",
+      "parent_id": "1206.md::appendix::44",
+      "chars": 86078
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:6:6",
+      "chars": 12509
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:12:12",
+      "chars": 16078
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:15:15",
+      "chars": 12375
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:17:19",
+      "chars": 12464
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:18:20",
+      "chars": 22226
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:20.2:26",
+      "chars": 14492
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.1:36",
+      "chars": 14685
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.16:51",
+      "chars": 15569
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.20:55",
+      "chars": 19336
+    },
+    {
+      "source": "223н.pdf",
+      "parent_id": "223н.pdf::item:10:274",
+      "chars": 18611
+    },
+    {
+      "source": "236.md",
+      "parent_id": "236.md::item:1.3:3",
+      "chars": 330329
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix::59",
+      "chars": 52212
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix:2:60",
+      "chars": 19882
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.1:8",
+      "chars": 19474
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.2:9",
+      "chars": 13685
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.3:10",
+      "chars": 18284
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.4:11",
+      "chars": 13631
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::appendix:1:77",
+      "chars": 100285
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:11:325",
+      "chars": 15922
+    },
+    {
+      "source": "817н.pdf",
+      "parent_id": "817н.pdf::item:7:121",
+      "chars": 25321
+    }
+  ],
+  "new_large_norms": [
+    {
+      "source": "1206.md",
+      "parent_id": "1206.md::appendix::44",
+      "chars": 86078,
+      "part_count": 167,
+      "largest_part": 4664,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:6:6",
+      "chars": 12509,
+      "part_count": 6,
+      "largest_part": 4909,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:12:12",
+      "chars": 16078,
+      "part_count": 14,
+      "largest_part": 4059,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:15:15",
+      "chars": 12375,
+      "part_count": 11,
+      "largest_part": 6135,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:17:19",
+      "chars": 12464,
+      "part_count": 3,
+      "largest_part": 11289,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:18:20",
+      "chars": 22226,
+      "part_count": 6,
+      "largest_part": 9608,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:20.2:26",
+      "chars": 14492,
+      "part_count": 4,
+      "largest_part": 11402,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.1:36",
+      "chars": 14685,
+      "part_count": 15,
+      "largest_part": 2626,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.16:51",
+      "chars": 15569,
+      "part_count": 30,
+      "largest_part": 1294,
+      "oversized_parts": 0
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.20:55",
+      "chars": 19336,
+      "part_count": 31,
+      "largest_part": 1292,
+      "oversized_parts": 0
+    },
+    {
+      "source": "223н.pdf",
+      "parent_id": "223н.pdf::appendix:3:276",
+      "chars": 16924,
+      "part_count": 45,
+      "largest_part": 1817,
+      "oversized_parts": 0
+    },
+    {
+      "source": "236.md",
+      "parent_id": "236.md::item:1.3:3",
+      "chars": 330329,
+      "part_count": 3694,
+      "largest_part": 1100,
+      "oversized_parts": 0
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix::60",
+      "chars": 52212,
+      "part_count": 80,
+      "largest_part": 3963,
+      "oversized_parts": 0
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix:2:61",
+      "chars": 19882,
+      "part_count": 117,
+      "largest_part": 1412,
+      "oversized_parts": 0
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.1:8",
+      "chars": 19474,
+      "part_count": 208,
+      "largest_part": 699,
+      "oversized_parts": 0
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.2:9",
+      "chars": 13685,
+      "part_count": 164,
+      "largest_part": 265,
+      "oversized_parts": 0
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.3:10",
+      "chars": 18284,
+      "part_count": 197,
+      "largest_part": 384,
+      "oversized_parts": 0
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.4:11",
+      "chars": 13631,
+      "part_count": 145,
+      "largest_part": 350,
+      "oversized_parts": 0
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::appendix:1:77",
+      "chars": 99903,
+      "part_count": 45,
+      "largest_part": 16302,
+      "oversized_parts": 2
+    }
+  ],
+  "oversized_parts": [
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::appendix:1:77",
+      "start": 24860,
+      "end": 41162
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::appendix:1:77",
+      "start": 52269,
+      "end": 64908
+    }
+  ],
+  "paid_calls": 0,
+  "norms_with_preparation_findings": 15
+}

@@ -1,0 +1,37 @@
+{
+  "focused_tests": {
+    "passed": 24,
+    "new_regressions": 18
+  },
+  "offline_gate": {
+    "passed": 2047,
+    "failed": 2,
+    "xfailed": 3,
+    "deselected": 5,
+    "known_failures": [
+      "tests/v7/test_runner.py::TestWiring::test_default_writer_appends_to_the_configured_journal",
+      "tests/v7/test_runner.py::TestWiring::test_jsonl_stays_the_default_writer"
+    ],
+    "log": "/tmp/regrag-dependencies-tables-gate-final.log"
+  },
+  "black": "passed",
+  "ruff": "passed",
+  "check_docs_ci": "passed",
+  "git_diff_check": "passed",
+  "saved_score_replay": {
+    "cases": 16,
+    "all_and_jev_reference_contexts_ready": 16,
+    "paid_journal_hashes_unchanged": 228,
+    "old_report_unchanged": true
+  },
+  "table_audit": {
+    "sources": 6,
+    "tables": 322,
+    "cells": 18215,
+    "cell_text_preserved": true,
+    "protection_retained": true
+  },
+  "new_paid_calls": 0,
+  "production_activated": false,
+  "reference_policy_sha256": "1f9c7de7ee1334d0e37f98c3d81b5c0d50b9b9b1d8cf211f12cdb186736b3e07"
+}

@@ -16,6 +16,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.indexing.evidence_structure import (
+    DocumentStructure,
+    norm_structure_issues,
+)  # noqa: E402
 from src.indexing.parent_context import (  # noqa: E402
     SIDECAR_NAME,
     ParentEntry,
@@ -67,7 +71,12 @@ def build_entry(
     )
 
 
-def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
+def build_sidecar(
+    snapshot: Path,
+    source_docs: Path,
+    *,
+    structures: list[DocumentStructure] | None = None,
+) -> ParentSidecar:
     digest = snapshot_hash(snapshot)
     grouped = defaultdict(list)
     rows = defaultdict(dict)
@@ -82,27 +91,41 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
     for meta in rows.values():
         if all(k in meta for k in ("source", "chunk_id", "chroma:document")):
             grouped[meta["source"]].append(meta)
-    entries, stored, source_hashes = {}, {}, {}
+    entries, stored, source_hashes, findings = {}, {}, {}, {}
+    prepared = {d.source: d for d in structures} if structures is not None else None
     for source, chunks in sorted(grouped.items()):
         # Resolve only files directly inside the supplied source directory.
         if Path(source).name != source:
             continue
         path = source_docs / source
-        if not path.is_file() or path.suffix.lower() not in (".md", ".txt", ".pdf"):
-            continue
-        source_hashes[source] = hashlib.sha256(path.read_bytes()).hexdigest()
-        if path.suffix.lower() == ".pdf":
-            import pymupdf
-
-            with pymupdf.open(path) as pdf:
-                text = "\n".join(page.get_text() for page in pdf)
+        if prepared is not None:
+            document = prepared[source]
+            source_hashes[source] = document.source_sha256
+            findings[source] = {
+                n.parent_id: list(issues)
+                for n in document.norms
+                if (issues := norm_structure_issues(document, n))
+            }
+            norms = [
+                Norm(source, n.kind, n.number, tuple(n.text.splitlines()), i)
+                for i, n in enumerate(document.norms)
+            ]
         else:
-            text = path.read_text(encoding="utf-8")
-        paras = paragraphs_from_text(text, wrapped=path.suffix.lower() == ".pdf")
-        norms = [
-            Norm(source, unit.kind, unit.number, tuple(unit.paragraphs), i)
-            for i, unit in enumerate(parse_units(paras))
-        ]
+            if not path.is_file() or path.suffix.lower() not in (".md", ".txt", ".pdf"):
+                continue
+            source_hashes[source] = hashlib.sha256(path.read_bytes()).hexdigest()
+            if path.suffix.lower() == ".pdf":
+                import pymupdf
+
+                with pymupdf.open(path) as pdf:
+                    text = "\n".join(page.get_text() for page in pdf)
+            else:
+                text = path.read_text(encoding="utf-8")
+            paras = paragraphs_from_text(text, wrapped=path.suffix.lower() == ".pdf")
+            norms = [
+                Norm(source, unit.kind, unit.number, tuple(unit.paragraphs), i)
+                for i, unit in enumerate(parse_units(paras))
+            ]
         stored[source] = {
             n.id: StoredNorm(kind=n.kind, number=n.number, text=n.text) for n in norms
         }
@@ -127,7 +150,10 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
             for meta, alignment in zip(chunks, aligned)
             if alignment.parent is not None
         }
-        if hashlib.sha256(path.read_bytes()).hexdigest() != source_hashes[source]:
+        if (
+            prepared is None
+            and hashlib.sha256(path.read_bytes()).hexdigest() != source_hashes[source]
+        ):
             raise RuntimeError(f"Source changed while building sidecar: {source}")
     if snapshot_hash(snapshot) != digest:
         raise RuntimeError("Snapshot changed while building parent sidecar")
@@ -137,7 +163,15 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
         entries=entries,
         norms=stored,
         source_sha256=source_hashes,
+        norm_structure_issues=findings,
     )
+
+
+def save_sidecar(result: ParentSidecar, destination: Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_suffix(".json.tmp")
+    temporary.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    temporary.replace(destination)
 
 
 def main() -> int:
@@ -156,10 +190,7 @@ def main() -> int:
     socket.create_connection = offline
     result = build_sidecar(args.snapshot, args.source_docs)
     destination = args.output or args.snapshot / SIDECAR_NAME
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(".json.tmp")
-    temporary.write_text(result.model_dump_json(indent=2), encoding="utf-8")
-    temporary.replace(destination)
+    save_sidecar(result, destination)
     print(
         json.dumps(
             {

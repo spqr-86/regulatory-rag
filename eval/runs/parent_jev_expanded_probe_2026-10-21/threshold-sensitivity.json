@@ -1,0 +1,92 @@
+[
+  {
+    "threshold": 0.1,
+    "kept_passages": 130,
+    "all_prompt_chars": 231562,
+    "selected_prompt_chars": 199863,
+    "prompt_reduction_fraction": 0.13689206346464444,
+    "G079_article9_rule_kept": true,
+    "G079_selected_ids": [
+      1,
+      2,
+      3,
+      7,
+      10,
+      11,
+      12,
+      13,
+      14
+    ]
+  },
+  {
+    "threshold": 0.2,
+    "kept_passages": 98,
+    "all_prompt_chars": 231562,
+    "selected_prompt_chars": 166521,
+    "prompt_reduction_fraction": 0.2808794189029288,
+    "G079_article9_rule_kept": true,
+    "G079_selected_ids": [
+      2,
+      3,
+      7,
+      12,
+      13,
+      14
+    ]
+  },
+  {
+    "threshold": 0.25,
+    "kept_passages": 85,
+    "all_prompt_chars": 231562,
+    "selected_prompt_chars": 151067,
+    "prompt_reduction_fraction": 0.34761748473411014,
+    "G079_article9_rule_kept": true,
+    "G079_selected_ids": [
+      2,
+      7,
+      12,
+      13,
+      14
+    ]
+  },
+  {
+    "threshold": 0.3,
+    "kept_passages": 65,
+    "all_prompt_chars": 231562,
+    "selected_prompt_chars": 134334,
+    "prompt_reduction_fraction": 0.419878909320182,
+    "G079_article9_rule_kept": false,
+    "G079_selected_ids": [
+      2,
+      7,
+      12,
+      14
+    ]
+  },
+  {
+    "threshold": 0.35,
+    "kept_passages": 57,
+    "all_prompt_chars": 231562,
+    "selected_prompt_chars": 125878,
+    "prompt_reduction_fraction": 0.45639612717112477,
+    "G079_article9_rule_kept": false,
+    "G079_selected_ids": [
+      2,
+      7,
+      12,
+      14
+    ]
+  },
+  {
+    "threshold": 0.5,
+    "kept_passages": 38,
+    "all_prompt_chars": 231562,
+    "selected_prompt_chars": 110447,
+    "prompt_reduction_fraction": 0.5230348675516708,
+    "G079_article9_rule_kept": false,
+    "G079_selected_ids": [
+      7,
+      12
+    ]
+  }
+]

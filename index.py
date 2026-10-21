@@ -3,6 +3,7 @@
 # ANCHOR: source files -> strict parsing -> isolated Chroma -> verified snapshot.
 # CHROMA_DB_PATH identifies the active store; it is never deleted or overwritten.
 # Successful main() returns a candidate path with snapshot-report.json.
+# Every source also gets an offline structural coverage/readiness report.
 import hashlib
 import json
 import os
@@ -14,7 +15,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from config.settings import settings
+from scripts.build_parent_sidecar import build_sidecar, save_sidecar
 from src.backends.vector_store import get_vector_store_backend
+from src.indexing.evidence_structure import (
+    build_document_structure,
+    write_structure_bundle,
+)
 from src.indexing.file_handler import (
     DocumentProcessor,
     ProcessingError,
@@ -96,6 +102,12 @@ def main() -> Path:
         if _source_hash(p) != hashes[Path(p).name]:
             raise IndexingError(f"Source changed during parsing: {p}")
 
+    # Do this before embedding calls. Unknown legal/table structure is recorded as
+    # needs_review; original indexed chunks are still retained without alteration.
+    structures = [build_document_structure(Path(p)) for p in file_paths]
+    if any(d.source_sha256 != hashes[d.source] for d in structures):
+        raise IndexingError("Source changed during evidence preparation")
+
     # Never mutate process-global settings or move directories with open Chroma clients.
     active = Path(settings.CHROMA_DB_PATH).absolute()
     snapshots = active.parent / (active.name + ".snapshots")
@@ -117,6 +129,31 @@ def main() -> Path:
     if backend.count() != len(chunks) or stored != expected:
         raise IndexingError(f"Stored snapshot differs from parsed corpus: {target}")
 
+    # Build parents from the same prepared units; do not re-read or re-parse source
+    # files under a second parser policy. Non-SQLite stores retain originals.
+    parent_summary = {"status": "unavailable_backend"}
+    digest = None
+    if (target / "chroma.sqlite3").is_file():
+        sidecar = build_sidecar(
+            target, Path(settings.SOURCE_DOCS_PATH), structures=structures
+        )
+        parent_path = target / "parent_context.json"
+        save_sidecar(sidecar, parent_path)
+        digest = sidecar.snapshot_sha256
+        parent_summary = {
+            "status": "ready",
+            "file": parent_path.name,
+            "sha256": _source_hash(str(parent_path)),
+            "snapshot_sha256": digest,
+            "entries": sum(len(e) for e in sidecar.entries.values()),
+        }
+    structure_summary = write_structure_bundle(
+        structures, target, snapshot_sha256=digest
+    )
+    for p in file_paths:
+        if _source_hash(p) != hashes[Path(p).name]:
+            raise IndexingError(f"Source changed during snapshot build: {p}")
+
     # The readiness report appears ONLY after content and provenance validation.
     report = {
         "schema_version": 2,
@@ -128,6 +165,8 @@ def main() -> Path:
         "chunk_count": len(chunks),
         "content_digest": counter_digest(expected),
         "pipeline": pipeline_fingerprint(),
+        "evidence_structure": structure_summary,
+        "parent_context": parent_summary,
         "embedding": {
             "provider": settings.EMBEDDING_PROVIDER,
             "model": settings.EMBEDDING_MODEL_NAME,

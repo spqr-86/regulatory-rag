@@ -68,6 +68,20 @@ pipeline versions/settings, collection and embedding configuration. A failed bui
 may leave a partial directory; a directory without this report is not a ready snapshot.
 Parser caches are preserved and keyed by content, format and pipeline fingerprint.
 Strict indexing rejects partial/error Docling conversion and flattened DOCX fallback.
+Each new build also prepares `evidence-structure.json` (source-hashed titles, full
+parsed norms and structural part offsets) and `parent_context.json` (snapshot-bound
+links from indexed chunks to those same norms). Their checksums are recorded in
+`snapshot-report.json`. Structural preparation makes no model or embedding calls.
+It splits long articles at part/paragraph boundaries and Markdown tables at row
+boundaries, repeating column headers and keeping shared notes. Article siblings
+remain a single selection group so that conditions in another part are retained.
+Unknown headers, flattened PDF appendices and paragraphs too large to split safely
+are recorded as `needs_review`; original indexed chunks remain available. Findings
+are attached to the exact parent norm and disable its filtering in the experimental
+full-evidence Jev builder. The experimental Jev CLI accepts `--structure` to score
+bounded article windows; choosing any window retains the complete original article.
+Adjacent short parts are packed without cutting paragraphs. Runtime selection
+remains opt-in. Structural readiness is not a measurement of selector or answer quality.
 Complete structured Docling JSON is cached under `CACHE_DIR/ir` independently of
 chunker/cleaning settings, allowing rechunking without repeating layout/OCR.
 Noise removal targets recognized boilerplate lines; legal identifiers and inline
