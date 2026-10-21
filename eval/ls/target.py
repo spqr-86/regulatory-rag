@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Callable
 
-from eval.pricing import cost_for_usages
+from eval.pricing import cost_for_usages, provider_cost
 from eval.run_retrieval_eval import extract_chunk_ids
 from src.v7.context_format import format_generation_context
 
@@ -56,6 +56,8 @@ def state_to_outputs(state: dict) -> dict:
         "reasoning_tokens": sum(u.get("reasoning_tokens", 0) for u in usages),
         # A model without a rate card counts as $0; keep it visible.
         "unpriced_models": priced["unpriced_models"],
+        # What the provider billed, beside the rate-card estimate above.
+        **provider_cost(usages),
         "context": format_generation_context(
             (state.get("final_context") or []) if "final_context" in state else passages
         ),

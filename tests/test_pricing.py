@@ -8,6 +8,7 @@ from eval.pricing import (
     cost_for_usages,
     percentile,
     price_for,
+    provider_cost,
 )
 
 
@@ -52,6 +53,28 @@ class TestCostForUsages:
 
     def test_empty(self):
         assert cost_for_usages([]) == {"cost_usd": 0.0, "unpriced_models": []}
+
+
+class TestProviderCost:
+    def test_sums_reported_cost_and_counts_unreported_calls(self):
+        usages = [
+            {"model": "a", "prompt_tokens": 10, "provider_cost_usd": 0.02},
+            {"model": "a", "prompt_tokens": 10, "provider_cost_usd": 0.03},
+            {"model": "a", "prompt_tokens": 10},
+            {"model": "a", "usage_unknown": True},
+        ]
+        assert provider_cost(usages) == {
+            "provider_cost_usd": pytest.approx(0.05),
+            "provider_cost_missing": 2,
+        }
+
+    def test_skipped_call_with_zero_tokens_is_not_missing(self):
+        """bridge._zero_usage marks a call that never reached the provider."""
+        usage = {"model": "a", "prompt_tokens": 0, "completion_tokens": 0}
+        assert provider_cost([usage]) == {
+            "provider_cost_usd": 0.0,
+            "provider_cost_missing": 0,
+        }
 
 
 class TestPercentile:

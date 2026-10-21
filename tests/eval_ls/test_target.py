@@ -58,6 +58,8 @@ def test_domain_gate_state_without_route():
         "usage_unknown": False,
         "cost_incomplete": False,
         "prompt_tokens": 0,
+        "provider_cost_usd": 0.0,
+        "provider_cost_missing": 0,
     }
 
 

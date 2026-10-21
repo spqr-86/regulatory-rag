@@ -9,7 +9,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
-from eval.pricing import cost_for_usages, percentile
+from eval.pricing import cost_for_usages, percentile, provider_cost
 
 NOT_APPLICABLE = {
     "oos",
@@ -112,6 +112,11 @@ def summarize_records(
     judge_incomplete = any(u.get("usage_unknown") for u in judge_usage) or bool(
         judge_cost["unpriced_models"]
     )
+    judge_billed = provider_cost(judge_usage)
+    # Outputs from before provider accounting carry no provider_cost_usd at all.
+    unbilled = sum("provider_cost_usd" not in o for o in outputs)
+    pipeline_missing = sum(o.get("provider_cost_missing", 0) for o in outputs)
+    pipeline_billed = sum(o.get("provider_cost_usd", 0.0) for o in outputs)
     summary = {
         "assigned": assigned,
         "completed": len(records),
@@ -135,6 +140,21 @@ def summarize_records(
         },
         "judge_cost": {**judge_cost, "incomplete": judge_incomplete},
         "total_cost_usd": sum(costs) + judge_cost["cost_usd"],
+        # Provider-billed cost; the rate card above understates deepseek-v4-pro.
+        "provider_cost": {
+            "pipeline_usd": pipeline_billed,
+            "judge_usd": judge_billed["provider_cost_usd"],
+            "total_usd": pipeline_billed + judge_billed["provider_cost_usd"],
+            "pipeline_missing_calls": pipeline_missing,
+            "judge_missing_calls": judge_billed["provider_cost_missing"],
+            "examples_without_provider_cost": unbilled,
+            "incomplete": bool(
+                pipeline_missing
+                or judge_billed["provider_cost_missing"]
+                or unbilled
+                or len(records) < assigned
+            ),
+        },
         "cost_incomplete": bool(unknown or judge_incomplete or len(records) < assigned),
         "path_counts": dict(Counter(o.get("path", "unknown") for o in outputs)),
         "route_reasons": dict(

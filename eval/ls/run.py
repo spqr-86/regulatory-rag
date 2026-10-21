@@ -210,6 +210,16 @@ def consume_results(
             value["cost_incomplete"] = (
                 value["judge_cost"]["incomplete"] or value["pending"] > 0
             )
+            billed = value["provider_cost"]
+            value["provider_cost"] = {
+                "reused_pipeline_usd": billed["pipeline_usd"],
+                "judge_usd": billed["judge_usd"],
+                "total_usd": billed["judge_usd"],
+                "judge_missing_calls": billed["judge_missing_calls"],
+                "incomplete": bool(
+                    billed["judge_missing_calls"] or value["pending"] > 0
+                ),
+            }
         return value
 
     try:

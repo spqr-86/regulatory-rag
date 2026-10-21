@@ -158,6 +158,8 @@ def test_rejudge_uses_versioned_references_without_building_target(
             "answer": "ok",
             "context": "evidence",
             "cost_usd": 0.5,
+            "provider_cost_usd": 0.7,
+            "provider_cost_missing": 0,
             "elapsed_sec": 1,
         },
         error=None,
@@ -209,6 +211,9 @@ def test_rejudge_uses_versioned_references_without_building_target(
     summary = json.loads((tmp_path / "summary.json").read_text())
     assert summary["reused_pipeline_cost"]["total_usd"] == 0.5
     assert summary["total_cost_usd"] == 0
+    assert summary["provider_cost"]["reused_pipeline_usd"] == 0.7
+    assert summary["provider_cost"]["total_usd"] == 0
+    assert not summary["provider_cost"]["incomplete"]
 
 
 def test_legacy_output_fails_before_any_execution(monkeypatch, tmp_path):

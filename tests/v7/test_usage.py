@@ -61,6 +61,22 @@ class TestUsageFromResponse:
         assert u["prompt_tokens"] == 0
         assert u["completion_tokens"] == 4
 
+    def test_provider_cost_read_beside_langchain_usage(self):
+        """OpenRouter bills in token_usage.cost; usage_metadata never carries it."""
+        r = _Resp(
+            usage_metadata={"input_tokens": 5082, "output_tokens": 3150},
+            response_metadata={"token_usage": {"cost": 0.003048696}},
+        )
+        u = usage_from_response(r, model="m", node="generate")
+        assert u["provider_cost_usd"] == 0.003048696
+
+    def test_provider_cost_absent_when_not_reported(self):
+        r = _Resp(
+            usage_metadata={"input_tokens": 1, "output_tokens": 1},
+            response_metadata={"token_usage": {"cost": "n/a"}},
+        )
+        assert "provider_cost_usd" not in usage_from_response(r, "m", "generate")
+
 
 class TestUnpack:
     def test_tuple_result_splits_into_value_and_usage(self):

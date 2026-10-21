@@ -188,3 +188,32 @@ def test_groundedness_prompt_contract_and_provider_usage(tmp_path):
     )
     assert summary["judge_cost"]["cost_usd"] > 0
     assert summary["total_cost_usd"] > summary["pipeline_cost"]["total_usd"]
+
+
+def test_summary_reports_provider_cost_beside_rate_card():
+    from eval.ls.artifacts import summarize_records
+
+    records = [
+        {
+            "outputs": {
+                "answer": "ok",
+                "cost_usd": 0.01,
+                "provider_cost_usd": 0.04,
+                "provider_cost_missing": 0,
+            },
+            "judge_usage": [
+                {"model": "m", "prompt_tokens": 5, "provider_cost_usd": 0.06},
+                {"model": "m", "prompt_tokens": 5},
+            ],
+        },
+        {"outputs": {"answer": "ok", "cost_usd": 0.01}},
+    ]
+    cost = summarize_records(records, assigned=2)["provider_cost"]
+    assert cost["pipeline_usd"] == pytest.approx(0.04)
+    assert cost["judge_usd"] == pytest.approx(0.06)
+    assert cost["total_usd"] == pytest.approx(0.10)
+    # One judge call without cost and one output from before provider accounting.
+    assert cost["judge_missing_calls"] == 1
+    assert cost["pipeline_missing_calls"] == 0
+    assert cost["examples_without_provider_cost"] == 1
+    assert cost["incomplete"]

@@ -13,6 +13,7 @@ from src.pricing import (  # noqa: F401
     cost_for_usages,
     percentile,
     price_for,
+    provider_cost,
 )
 
 __all__ = [
@@ -21,4 +22,5 @@ __all__ = [
     "cost_for_usages",
     "percentile",
     "price_for",
+    "provider_cost",
 ]
