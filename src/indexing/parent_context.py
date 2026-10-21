@@ -227,9 +227,19 @@ def replace_from_sidecar(
             "parent_id": entry.parent_id,
             "child_score": passage.get("score"),
         }
+        if clause := _item_number(entry.parent_id):
+            parent["metadata"]["clause"] = clause
         seen[key] = parent
         result.append(parent)
     return result
+
+
+def _item_number(parent_id: str) -> str | None:
+    """«2464.md::item:13:18» → «13»: the clause number parsed from the source text."""
+    _, _, unit = parent_id.rpartition("::")
+    kind, _, rest = unit.partition(":")
+    number = rest.partition(":")[0]
+    return number if kind == "item" and number else None
 
 
 def parent_window(norm: Norm, body: str, cap: int = 3000) -> str:

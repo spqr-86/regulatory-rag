@@ -690,3 +690,25 @@ def test_rule_config_defaults_and_env_validation(monkeypatch):
     monkeypatch.setenv("V7_PARENT_CONTEXT_MODE", "guess")
     with pytest.raises(ValidationError):
         V7Config(_env_file=None)
+
+
+def test_item_parent_puts_clause_number_into_fragment_header(sidecar):
+    # G058: «13. Первичный инструктаж…» opened the fragment, the answer cited only
+    # [Фрагмент 6]; the header is what the model copies into its citations.
+    from src.v7.context_format import format_generation_context
+
+    _, write = sidecar
+    write([(1, "law::item:13:18", "13. Первичный инструктаж")])
+    result = packed([passage()])["final_context"][0]
+    assert result["metadata"]["clause"] == "13"
+    assert "Пункт: 13]" in format_generation_context([result])
+
+
+@pytest.mark.parametrize(
+    "parent_id", ["law::article:5:5", "law::preamble::0", "p1", "law::item::3"]
+)
+def test_non_item_parent_adds_no_clause(sidecar, parent_id):
+    _, write = sidecar
+    write([(1, parent_id, "Parent text")])
+    result = packed([passage()])["final_context"][0]
+    assert "clause" not in result["metadata"]
