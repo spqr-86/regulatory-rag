@@ -70,6 +70,12 @@ def _chunk_header(i: int, passage: dict) -> str:
     # it has to assemble «Док п.X» itself (G006, G008, G044).
     if citation := _ready_citation(src, meta):
         fields.append(f"Реквизит: {citation}")
+    if "parent_complete" in meta:
+        fields.append(
+            "Полнота: полная норма"
+            if meta["parent_complete"]
+            else "Полнота: часть нормы"
+        )
     return f"[{i + 1}] ({score}) [{'; '.join(fields)}]"
 
 

@@ -18,24 +18,35 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from src.indexing.parent_rule import ParentRuleFeatures, rule_decision
+from src.indexing.parent_rule import ParentRuleFeatures, metadata_hash, rule_decision
 from src.indexing.parents.norms import Norm, words
 
 logger = logging.getLogger(__name__)
 SIDECAR_NAME = "parent_context.json"
 
 
-class ParentEntry(BaseModel):
+class ParentWindow(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
     parent_id: str = Field(min_length=1)
     text: str = Field(min_length=1, max_length=3000)
-    snapshot_sha256: str
     # Old v2 sidecars lack this bit: their precomputed window loss is unknown.
     truncated: bool = False
+
+
+class ParentEntry(ParentWindow):
+    snapshot_sha256: str
     # Optional evidence: legacy v2 files still load; rule mode keeps their children.
     rule: ParentRuleFeatures | None = None
+    related_parents: list[ParentWindow] = Field(default_factory=list)
+
+
+class StoredNorm(BaseModel):
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+    kind: Literal["article", "item", "appendix", "preamble"]
+    number: str
+    text: str = Field(min_length=1)
 
 
 class ParentSidecar(BaseModel):
@@ -43,6 +54,118 @@ class ParentSidecar(BaseModel):
     version: int
     snapshot_sha256: str
     entries: dict[str, dict[str, ParentEntry]]
+    norms: dict[str, dict[str, StoredNorm]] = Field(default_factory=dict)
+    source_sha256: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def bind_full_norms(self):
+        if self.version == 3:
+            for source, entries in self.entries.items():
+                for entry in entries.values():
+                    if entry.snapshot_sha256 != self.snapshot_sha256:
+                        raise ValueError("entry snapshot hash mismatch")
+                    for window in (entry, *entry.related_parents):
+                        norm = self.norms.get(source, {}).get(window.parent_id)
+                        if norm is None:
+                            raise ValueError(
+                                "Parent reference has no source-local full norm"
+                            )
+                        if window.text not in norm.text:
+                            raise ValueError(
+                                "Parent window is not part of its stored norm"
+                            )
+                        prefix = source + "::"
+                        address = window.parent_id.removeprefix(prefix)
+                        kind, _, rest = address.partition(":")
+                        number = rest.partition(":")[0]
+                        if (
+                            not window.parent_id.startswith(prefix)
+                            or kind != norm.kind
+                            or number != norm.number
+                            or not window.parent_id.startswith(source + "::")
+                        ):
+                            raise ValueError(
+                                "Parent address does not match stored norm"
+                            )
+        return self
+
+
+@dataclass(frozen=True)
+class ParentText:
+    source: str
+    parent_id: str
+    kind: str
+    number: str
+    text: str
+    complete: bool
+    reason: str
+
+
+def read_parent_texts(
+    sidecar: ParentSidecar, source: str, chunk_id: str, *, max_chars: int = 12000
+) -> tuple[ParentText, ...]:
+    """Read complete linked norms when bounded; never call a clipped window complete."""
+    if max_chars <= 0:
+        raise ValueError("max_chars must be positive")
+    entry = sidecar.entries.get(source, {}).get(str(chunk_id))
+    if entry is None:
+        return ()
+    reads = []
+    seen = set()
+    for window in (entry, *entry.related_parents):
+        if window.parent_id in seen:
+            continue
+        seen.add(window.parent_id)
+        norm = (
+            sidecar.norms.get(source, {}).get(window.parent_id)
+            if sidecar.version == 3
+            else None
+        )
+        complete = norm is not None and len(norm.text) <= max_chars
+        address = window.parent_id.removeprefix(source + "::")
+        kind, _, rest = address.partition(":")
+        reads.append(
+            ParentText(
+                source,
+                window.parent_id,
+                norm.kind if norm else kind,
+                norm.number if norm else rest.partition(":")[0],
+                norm.text if complete else window.text[:max_chars],
+                complete,
+                (
+                    "full_norm"
+                    if complete
+                    else "full_norm_exceeds_limit" if norm else "legacy_window_only"
+                ),
+            )
+        )
+    return tuple(reads)
+
+
+def parent_text_passage(passage: dict, read: ParentText) -> dict:
+    """Bind a parent read to child provenance without inheriting a stale legal address."""
+    result = copy.deepcopy(passage)
+    meta = result.setdefault("metadata", {})
+    cid = result.get("chunk_id", meta.get("chunk_id"))
+    for key in ("article", "part", "part_end", "clause", "point"):
+        meta.pop(key, None)
+    meta.update(
+        source=read.source,
+        parent_id=read.parent_id,
+        child_chunk_id=cid,
+        child_chunk_ids=[cid],
+        child_score=passage.get("score"),
+        parent_complete=read.complete,
+        parent_read_status=read.reason,
+    )
+    if read.kind == "article":
+        meta["article"] = read.number
+    elif read.kind == "item" and re.match(
+        rf"\s*{re.escape(read.number)}\s*\\?\.", read.text
+    ):
+        meta["clause"] = read.number
+    result["text"] = read.text
+    return result
 
 
 def active_snapshot() -> Path:
@@ -122,9 +245,9 @@ def _load_sidecar(identity: tuple) -> SidecarLoad:
                 Path(identity[3]) if len(identity) > 3 else snapshot / SIDECAR_NAME
             ).read_bytes()
         )
-        if sidecar.version != 2:
+        if sidecar.version not in (2, 3):
             raise ValueError(
-                f"sidecar version {sidecar.version}: пересобрать sidecar (requires version 2)"
+                f"sidecar version {sidecar.version}: пересобрать sidecar (requires version 2 or 3)"
             )
         if identity[1].startswith("unavailable:"):
             raise ValueError(f"collection {identity[1]}")
@@ -149,7 +272,7 @@ def parent_cache_version(
     max_chars: int, *, mode: Literal["all", "rule"] = "all", sidecar_path: str = ""
 ) -> str:
     policy = (
-        "parent-context-v3-window-dedup" if mode == "all" else "parent-context-rule-v1"
+        "parent-context-v4-linked-norms" if mode == "all" else "parent-context-rule-v2"
     )
     return repr((policy, max_chars, _identity(sidecar_path)))
 
@@ -206,36 +329,81 @@ def replace_from_sidecar(
             stats.children += 1
             result.append(passage)
             continue
-        cap = min(max_chars, 3000)
-        text = entry.text[:cap]
-        # One norm may have several child-centered windows. Only equal emitted
-        # text is redundant; parent_id alone discards evidence from later windows.
-        key = (source, entry.parent_id, text)
-        if key in seen:
-            stats.deduplicated += 1
-            children = seen[key]["metadata"]["child_chunk_ids"]
-            if cid not in children:
-                children.append(cid)
-            continue
-        stats.replaced += 1
-        parent = copy.deepcopy(passage)
-        stats.truncated += int(entry.truncated or len(entry.text) > cap)
-        parent["text"] = text
-        parent["metadata"] = {
-            **meta,
-            "child_chunk_id": cid,
-            "child_chunk_ids": [cid],
-            "parent_id": entry.parent_id,
-            "child_score": passage.get("score"),
-        }
-        # Only a window that opens with its number: a window from inside a huge item
-        # (a swallowed table) would carry a wrong address, worse than none.
-        clause = _item_number(entry.parent_id)
-        if clause and re.match(rf"\s*{re.escape(clause)}\s*\\?\.", text):
-            parent["metadata"]["clause"] = clause
-        seen[key] = parent
-        result.append(parent)
+        if sidecar.version == 3:
+            # A cross-boundary or uncertain child must not disappear merely
+            # because one neighbouring parent had a strong lexical overlap.
+            if (
+                entry.rule is None
+                or not entry.rule.preserves_child
+                or entry.rule.child_sha256
+                != hashlib.sha256(passage.get("text", "").encode()).hexdigest()
+                or entry.rule.metadata_sha256 != metadata_hash(meta)
+            ):
+                stats.children += 1
+                result.append(passage)
+            windows = (entry, *entry.related_parents)
+        else:
+            windows = (entry,)
+        for window in windows:
+            _emit_window(
+                passage,
+                window,
+                source,
+                cid,
+                meta,
+                max_chars,
+                sidecar.version,
+                result,
+                seen,
+                stats,
+            )
     return result
+
+
+def _emit_window(
+    passage, entry, source, cid, meta, max_chars, version, result, seen, stats
+):
+    cap = min(max_chars, 3000)
+    text = entry.text[:cap]
+    # One norm may have several child-centered windows. Only equal emitted
+    # text is redundant; parent_id alone discards evidence from later windows.
+    key = (source, entry.parent_id, text)
+    if key in seen:
+        stats.deduplicated += 1
+        children = seen[key]["metadata"]["child_chunk_ids"]
+        if cid not in children:
+            children.append(cid)
+        return
+    stats.replaced += 1
+    parent = copy.deepcopy(passage)
+    stats.truncated += int(entry.truncated or len(entry.text) > cap)
+    parent["text"] = text
+    parent["metadata"] = {
+        **meta,
+        "child_chunk_id": cid,
+        "child_chunk_ids": [cid],
+        "parent_id": entry.parent_id,
+        "child_score": passage.get("score"),
+    }
+    if version == 3:
+        # A parent can contain other parts than the indexed child. Never
+        # carry an inherited part/point number into a wider context header.
+        for name in ("article", "part", "part_end", "clause", "point"):
+            parent["metadata"].pop(name, None)
+        address = entry.parent_id.removeprefix(source + "::")
+        kind, _, rest = address.partition(":")
+        if kind == "article":
+            parent["metadata"]["article"] = rest.partition(":")[0]
+        parent["metadata"]["parent_complete"] = not (
+            entry.truncated or len(entry.text) > cap
+        )
+    # Only a window that opens with its number: a window from inside a huge item
+    # (a swallowed table) would carry a wrong address, worse than none.
+    clause = _item_number(entry.parent_id)
+    if clause and re.match(rf"\s*{re.escape(clause)}\s*\\?\.", text):
+        parent["metadata"]["clause"] = clause
+    seen[key] = parent
+    result.append(parent)
 
 
 def _item_number(parent_id: str) -> str | None:

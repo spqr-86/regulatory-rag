@@ -263,3 +263,6 @@ source_docs_dept/
 chroma_db_dept/
 eval/runs/*/pools/
 eval/runs/parent_rule_2026-10-18/sidecar/
+
+# Полные parent-sidecar пересобираются из снимка и исходников; это крупные локальные индексы.
+eval/runs/**/parent_context.json

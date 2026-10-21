@@ -1,10 +1,12 @@
-"""Build snapshot-local parent windows offline, without opening Chroma clients."""
+"""Build v3 parent windows and deduplicated full norms offline, without Chroma clients."""
 
 from __future__ import annotations
 
 # ANCHOR: source_docs + read-only SQLite metadata → parent_context.json.
 # Monotonic alignment: rollback=0, overlap threshold=0.60. Missing parents are omitted.
+# Verbatim neighbouring openings add links; full norms stay source/snapshot-bound.
 import argparse
+import hashlib
 import json
 import socket
 import sqlite3
@@ -18,6 +20,8 @@ from src.indexing.parent_context import (  # noqa: E402
     SIDECAR_NAME,
     ParentEntry,
     ParentSidecar,
+    ParentWindow,
+    StoredNorm,
     parent_window,
     snapshot_hash,
 )
@@ -27,7 +31,35 @@ from src.indexing.parents.chunkers import (
     paragraphs_from_text,
     parse_units,
 )  # noqa: E402
+from src.indexing.parents.links import linked_norms  # noqa: E402
 from src.indexing.parents.norms import Norm  # noqa: E402
+
+
+def build_entry(
+    meta: dict, norms: list[Norm], anchor: Norm, digest: str
+) -> ParentEntry:
+    body = meta["chroma:document"]
+    heading = meta.get("parent_section", "")
+    if heading and body.startswith(heading):
+        body = body[len(heading) :].lstrip("\n ")
+    parents = linked_norms(body, norms, anchor)
+    primary = parents[0]
+    window = parent_window(primary, meta["chroma:document"])
+    return ParentEntry(
+        parent_id=primary.id,
+        text=window,
+        snapshot_sha256=digest,
+        truncated=len(window) < len(primary.text),
+        rule=build_rule_features(meta, meta["chroma:document"], primary, window),
+        related_parents=[
+            ParentWindow(
+                parent_id=n.id,
+                text=(text := parent_window(n, meta["chroma:document"])),
+                truncated=len(text) < len(n.text),
+            )
+            for n in parents[1:]
+        ],
+    )
 
 
 def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
@@ -45,7 +77,7 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
     for meta in rows.values():
         if all(k in meta for k in ("source", "chunk_id", "chroma:document")):
             grouped[meta["source"]].append(meta)
-    entries = {}
+    entries, stored, source_hashes = {}, {}, {}
     for source, chunks in sorted(grouped.items()):
         # Resolve only files directly inside the supplied source directory.
         if Path(source).name != source:
@@ -53,6 +85,7 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
         path = source_docs / source
         if not path.is_file() or path.suffix.lower() not in (".md", ".txt", ".pdf"):
             continue
+        source_hashes[source] = hashlib.sha256(path.read_bytes()).hexdigest()
         if path.suffix.lower() == ".pdf":
             import pymupdf
 
@@ -65,6 +98,9 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
             Norm(source, unit.kind, unit.number, tuple(unit.paragraphs), i)
             for i, unit in enumerate(parse_units(paras))
         ]
+        stored[source] = {
+            n.id: StoredNorm(kind=n.kind, number=n.number, text=n.text) for n in norms
+        }
         chunks.sort(key=lambda meta: int(meta["chunk_id"]))
         inputs = []
         for meta in chunks:
@@ -82,23 +118,21 @@ def build_sidecar(snapshot: Path, source_docs: Path) -> ParentSidecar:
             )
         aligned = align_document(inputs, norms, rollback=0, threshold=0.60)
         entries[source] = {
-            str(meta["chunk_id"]): ParentEntry(
-                parent_id=alignment.parent.id,
-                text=(
-                    window := parent_window(alignment.parent, meta["chroma:document"])
-                ),
-                truncated=len(window) < len(alignment.parent.text),
-                snapshot_sha256=digest,
-                rule=build_rule_features(
-                    meta, meta["chroma:document"], alignment.parent, window
-                ),
-            )
+            str(meta["chunk_id"]): build_entry(meta, norms, alignment.parent, digest)
             for meta, alignment in zip(chunks, aligned)
             if alignment.parent is not None
         }
+        if hashlib.sha256(path.read_bytes()).hexdigest() != source_hashes[source]:
+            raise RuntimeError(f"Source changed while building sidecar: {source}")
     if snapshot_hash(snapshot) != digest:
         raise RuntimeError("Snapshot changed while building parent sidecar")
-    return ParentSidecar(version=2, snapshot_sha256=digest, entries=entries)
+    return ParentSidecar(
+        version=3,
+        snapshot_sha256=digest,
+        entries=entries,
+        norms=stored,
+        source_sha256=source_hashes,
+    )
 
 
 def main() -> int:
@@ -127,6 +161,8 @@ def main() -> int:
                 "path": str(destination),
                 "parents": sum(len(v) for v in result.entries.values()),
                 "sources": len(result.entries),
+                "version": result.version,
+                "full_norms": sum(len(v) for v in result.norms.values()),
                 "snapshot_sha256": result.snapshot_sha256,
             }
         )
