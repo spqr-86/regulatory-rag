@@ -712,3 +712,11 @@ def test_non_item_parent_adds_no_clause(sidecar, parent_id):
     write([(1, parent_id, "Parent text")])
     result = packed([passage()])["final_context"][0]
     assert "clause" not in result["metadata"]
+
+
+def test_window_from_inside_a_huge_item_adds_no_clause(sidecar):
+    # 223н п. 10 swallows the classifier table: a window from its middle is not «п. 10».
+    _, write = sidecar
+    write([(1, "law::item:10:274", "11.1 вследствие необеспеченности ими работодателем")])
+    result = packed([passage()])["final_context"][0]
+    assert "clause" not in result["metadata"]

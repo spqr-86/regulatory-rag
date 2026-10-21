@@ -10,6 +10,7 @@ import copy
 import hashlib
 import json
 import logging
+import re
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -227,7 +228,10 @@ def replace_from_sidecar(
             "parent_id": entry.parent_id,
             "child_score": passage.get("score"),
         }
-        if clause := _item_number(entry.parent_id):
+        # Only a window that opens with its number: a window from inside a huge item
+        # (a swallowed table) would carry a wrong address, worse than none.
+        clause = _item_number(entry.parent_id)
+        if clause and re.match(rf"\s*{re.escape(clause)}\s*\\?\.", text):
             parent["metadata"]["clause"] = clause
         seen[key] = parent
         result.append(parent)
