@@ -22,7 +22,7 @@ from utils.logging import logger
 FileLike = Union[str, os.PathLike, io.BufferedIOBase, io.BytesIO, io.StringIO]
 
 # Chunk-cache version changes when normalization or occurrence identity changes.
-PIPELINE_VERSION = "v3.7-part-range-metadata"
+PIPELINE_VERSION = "v3.8-clause-number-reattach"
 PARSER_VERSION = "v1-complete-docling"
 CHUNKER_MAX_TOKENS = 400
 CHUNKER_MERGE_PEERS = True
@@ -58,6 +58,19 @@ _NOISE_PATTERNS = re.compile(
     r"\d{2}\.\d{2}\.\d{4},?\s+\d{2}:\d{2})$",
     re.IGNORECASE,
 )
+
+
+# «…членов комиссии.\n73\n.»: the chunker cuts between a clause number and its
+# text, so the number ends the previous chunk and reads as that clause's address.
+_DANGLING_NUMBER_RE = re.compile(r"(?:^|\n)[ \t]*(\d+(?:\.\d+)*)[ \t]*\n?[ \t]*\.\s*$")
+
+
+def split_dangling_number(text: str) -> tuple[str, Optional[str]]:
+    """Strip a trailing bare clause number «N.»; return (text, number)."""
+    m = _DANGLING_NUMBER_RE.search(text)
+    if not m:
+        return text, None
+    return text[: m.start()].rstrip(), m.group(1)
 
 
 def _clean_noise(text: str) -> str:
@@ -602,8 +615,15 @@ class DocumentProcessor:
         demote_fake_law_headings(doc)
         heading_paths = headings_by_ref(doc)
         inline_articles: dict[tuple[str, ...], str] = {}
+        number: Optional[str] = None
         for chunk in self._chunker.chunk(doc):
             text = _clean_noise(chunk.text.strip())
+            if not text:
+                continue
+            # The number cut off the previous chunk opens this clause.
+            if number:
+                text = f"{number}. {text}"
+            text, number = split_dangling_number(text)
             if not text:
                 continue
 

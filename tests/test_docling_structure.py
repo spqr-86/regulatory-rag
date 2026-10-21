@@ -96,3 +96,49 @@ def test_heading_path_populated():
     assert len(chunks) == 1
     assert chunks[0].metadata["parent_section"] == "Section 1.1"
     assert chunks[0].metadata["heading_path"] == "Chapter 1 > Section 1.1"
+
+
+@pytest.mark.unit
+def test_dangling_clause_number_moves_to_next_chunk():
+    # 2464 п. 72/73 (G043): chunker leaves «73\n.» at the tail of п. 72.
+    section = ["VII. Организация проверки знания"]
+    chunks_data = [
+        _make_chunk("комиссии в составе не менее 3 человек.\n73\n.", headings=section),
+        _make_chunk("В состав комиссий включаются", headings=section),
+    ]
+    processor = _make_processor_with_chunks(chunks_data)
+    chunks = processor._process_docling_document(MagicMock(), "2464.pdf")
+
+    assert chunks[0].page_content.endswith("не менее 3 человек.")
+    assert "73. В состав комиссий включаются" in chunks[1].page_content
+
+
+@pytest.mark.unit
+def test_number_only_chunk_is_merged_into_next_chunk():
+    chunks_data = [
+        _make_chunk("Текст пункта 11."),
+        _make_chunk("12."),
+        _make_chunk("Работодатель обеспечивает"),
+    ]
+    processor = _make_processor_with_chunks(chunks_data)
+    chunks = processor._process_docling_document(MagicMock(), "test.pdf")
+
+    assert [c.page_content for c in chunks] == [
+        "Текст пункта 11.",
+        "12. Работодатель обеспечивает",
+    ]
+
+
+@pytest.mark.unit
+def test_dangling_law_part_number_starts_next_chunk_part():
+    h = ["Статья 13. Вредные факторы"]
+    chunks_data = [
+        _make_chunk("Статья 13. Вредные факторы\nВводный текст.\n1.", headings=h),
+        _make_chunk("Исследованию подлежат факторы", headings=h),
+    ]
+    processor = _make_processor_with_chunks(chunks_data)
+    chunks = processor._process_docling_document(MagicMock(), "426.pdf")
+
+    assert "\n1. Исследованию" in chunks[1].page_content
+    assert chunks[1].metadata["part"] == "1"
+    assert chunks[1].metadata["part_inherited"] is False
