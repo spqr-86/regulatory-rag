@@ -275,6 +275,10 @@ def validate_and_score(verdict: dict, response: str, context: str) -> Status:
         if comparison == "mismatch":
             result = "fail"
         elif comparison == "unverifiable":
+            # An optional field the answer does not name is just unnamed (G028 21.10:
+            # «ст.14» against a parent window with parts 3–5), as missing_in_answer.
+            if optional and answer_quote is None:
+                continue
             if result != "fail":
                 result = "needs_review"
         elif comparison == "match":

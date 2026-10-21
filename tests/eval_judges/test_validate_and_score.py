@@ -252,3 +252,30 @@ def test_scoring_does_not_change_the_verdict():
 
 def test_no_contract_violation_for_a_consistent_check():
     assert contract_violation(make_check("missing_in_answer", None, "раздел I")) is None
+
+
+MATCHED = make_check("match", "Документ 1479", "Документ 1479", field="document")
+
+
+@pytest.mark.parametrize("field", ["part", "section"])
+def test_unnamed_optional_field_marked_unverifiable_stays_neutral(field):
+    # G028 (21.10): «ст.14» without a part against a parent window with parts 3–5;
+    # the judge said unverifiable, but the answer simply names no part.
+    unnamed = make_check("unverifiable", None, "пункт 31", field=field)
+    assert score([MATCHED, unnamed]) == "pass"
+
+
+@pytest.mark.parametrize(
+    "check",
+    [
+        make_check("unverifiable", None, "пункт 31", field="provision"),
+        make_check("unverifiable", None, "пункт 31", field="document"),
+        make_check("unverifiable", "пункт 30", "пункт 31", field="part"),
+    ],
+)
+def test_unverifiable_still_needs_review_on_required_or_named_fields(check):
+    assert score([MATCHED, check]) == "needs_review"
+
+
+def test_wrong_named_part_still_fails():
+    assert score([MATCHED, make_check("mismatch", field="part")]) == "fail"

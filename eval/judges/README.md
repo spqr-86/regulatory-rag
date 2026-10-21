@@ -26,6 +26,9 @@
 - `missing_in_answer` по `field=section` или `field=part` (часть статьи
   закона) не меняет ни статус, ни полноту: документа и пункта/статьи достаточно,
   чтобы найти норму. Запись остаётся в `checks`; неверная часть (`mismatch`) — `fail`;
+- `unverifiable` по `section` или `part` без `answer_quote` (в ответе поле не названо)
+  тоже нейтрален, как `missing_in_answer` (21.10, G028: «ст. 14» без части при
+  родителе с частями 3–5); с названной в ответе частью `unverifiable` — `needs_review`;
 - `missing_in_answer` с непустым `answer_quote` — противоречие судьи
   («нет в ответе», но с цитатой из ответа). Запись получает
   `contract_violation`, статус — `needs_review` (уже вычисленный `fail`
