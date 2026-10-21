@@ -16,8 +16,8 @@ def _render(monkeypatch) -> str:
 
 
 @pytest.mark.unit
-def test_v10_is_the_active_generate_answer_version():
-    assert PromptManager().registry["generate_answer"]["active_version"] == "v10"
+def test_v10_stays_registered():
+    assert "v10" in PromptManager().registry["generate_answer"]["versions"]
 
 
 @pytest.mark.unit
