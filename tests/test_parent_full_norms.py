@@ -58,6 +58,7 @@ def test_boundary_links_both_real_items_and_preserves_original(recorded):
     assert [entry.parent_id, *(p.parent_id for p in entry.related_parents)] == [
         "2464.md::item:15:20",
         "2464.md::item:16:21",
+        "2464.md::item:17:22",
     ]
     result = replace_from_sidecar([passage], sidecar)
     assert result[0] == passage
@@ -67,7 +68,7 @@ def test_boundary_links_both_real_items_and_preserves_original(recorded):
     )
     assert passage == before
     reads = read_parent_texts(sidecar, "2464.md", "40")
-    assert len(reads) == 2 and all(r.complete for r in reads)
+    assert len(reads) == 3 and all(r.complete for r in reads)
     assert any(r.number == "16" and "решением работодателя" in r.text for r in reads)
 
 

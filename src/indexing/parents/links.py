@@ -31,3 +31,25 @@ def linked_norms(body: str, norms: list[Norm], anchor: Norm) -> tuple[Norm, ...]
                 matched.append((match.start(), norm))
                 break
     return tuple(n for _, n in sorted(matched, key=lambda x: x[0])) or (anchor,)
+
+
+def referencing_follower(norm: Norm, norms: list[Norm]) -> Norm | None:
+    """Next item that cites «пункт N настоящ…» of this item.
+
+    In by-laws such an item usually qualifies its predecessor (G005: п.17 exempts
+    a case of п.16). A citation of another act lacks «настоящ…» and is ignored.
+    Articles are excluded: in codes the next article cites its predecessor in
+    passing, and adding a long article mostly costs context (offline 2026-10-21).
+    """
+    position = next(i for i, n in enumerate(norms) if n.id == norm.id)
+    if position + 1 >= len(norms) or norm.kind != "item":
+        return None
+    follower = norms[position + 1]
+    if follower.doc != norm.doc or follower.kind != norm.kind:
+        return None
+    number = r"\d+(?:\.\d+)*"
+    reference = re.compile(
+        rf"(?i)\bпункт\w*\s+(?:{number}\s*(?:,|и|или|-|–|—)\s*)*"
+        rf"{re.escape(norm.number)}(?![\d.])\s+настоящ"
+    )
+    return follower if reference.search(follower.text) else None

@@ -31,7 +31,10 @@ from src.indexing.parents.chunkers import (
     paragraphs_from_text,
     parse_units,
 )  # noqa: E402
-from src.indexing.parents.links import linked_norms  # noqa: E402
+from src.indexing.parents.links import (  # noqa: E402
+    linked_norms,
+    referencing_follower,
+)
 from src.indexing.parents.norms import Norm  # noqa: E402
 
 
@@ -43,6 +46,8 @@ def build_entry(
     if heading and body.startswith(heading):
         body = body[len(heading) :].lstrip("\n ")
     parents = linked_norms(body, norms, anchor)
+    followers = (referencing_follower(n, norms) for n in parents)
+    parents += tuple(dict.fromkeys(f for f in followers if f and f not in parents))
     primary = parents[0]
     window = parent_window(primary, meta["chroma:document"])
     return ParentEntry(
