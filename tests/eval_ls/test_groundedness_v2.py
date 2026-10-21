@@ -318,3 +318,50 @@ def test_space_before_punctuation_does_not_join_words():
             "Нужны стандарты.",
             "[1] (HIGH) [Источник: X]\nстандартам (при наличии) .",
         )
+
+
+class _Replies:
+    """A judge that answers with the given replies in turn."""
+
+    def __init__(self, *contents):
+        self.contents, self.calls = list(contents), 0
+
+    def invoke(self, _messages):
+        self.calls += 1
+        return NS(content=self.contents.pop(0), response_metadata={})
+
+
+_ROW = {
+    "answer": "Работодатель обеспечивает инструктаж [Фрагмент 1].",
+    "context": "[1] (HIGH) [Источник: X]\n12. Работодатель обеспечивает инструктаж.",
+}
+
+
+def test_format_error_is_asked_once_more_and_the_second_reply_scores():
+    # G017/G022 (21.10): the judge shortened a long parent quote with «...».
+    judge = _Replies(
+        _one_check(
+            "Работодатель обеспечивает инструктаж.", "Работодатель ... инструктаж."
+        ),
+        _one_check(
+            "Работодатель обеспечивает инструктаж.",
+            "Работодатель обеспечивает инструктаж.",
+        ),
+    )
+    result = make_groundedness_evaluator(judge)({"question": "q"}, _ROW, {})
+    assert judge.calls == 2
+    assert result["score"] == 1
+
+
+def test_two_format_errors_stay_unscored():
+    bad = _one_check(
+        "Работодатель обеспечивает инструктаж.", "Работодатель ... инструктаж."
+    )
+    judge = _Replies(bad, bad)
+    result = make_groundedness_evaluator(judge, keep_raw=True)(
+        {"question": "q"}, _ROW, {}
+    )
+    assert judge.calls == 2
+    assert result["score"] is None
+    assert result["comment"].startswith("judge_format_error")
+    assert result["raw"] == bad

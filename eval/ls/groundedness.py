@@ -300,17 +300,23 @@ def make_groundedness_evaluator(llm, keep_raw: bool = False):
             answer=outputs["answer"],
             context=outputs["context"],
         )
-        reply = llm.invoke(template.format_messages(**variables.model_dump()))
-        extra = {"raw": getattr(reply, "content", None)} if keep_raw else {}
-        try:
-            verdict = parse_groundedness(
-                _reply_text(reply),
-                variables.answer,
-                variables.context,
-                expected_version=CONTRACT_VERSION,
-            )
-        except JudgeFormatError as exc:
-            return result(None, f"judge_format_error: {exc}") | extra
+        messages = template.format_messages(**variables.model_dump())
+        # One fresh ask after a broken format, as for correctness (845cbf8): long
+        # parent fragments make the judge shorten quotes (G017, G022 on 21.10).
+        for attempt in range(2):
+            reply = llm.invoke(messages)
+            extra = {"raw": getattr(reply, "content", None)} if keep_raw else {}
+            try:
+                verdict = parse_groundedness(
+                    _reply_text(reply),
+                    variables.answer,
+                    variables.context,
+                    expected_version=CONTRACT_VERSION,
+                )
+                break
+            except JudgeFormatError as exc:
+                if attempt:
+                    return result(None, f"judge_format_error: {exc}") | extra
         problems = [
             f"{c['status']}: {c['answer_quote']} — {c['reason']}"
             for c in verdict["checks"]
