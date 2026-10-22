@@ -1,0 +1,83 @@
+{
+  "case_id": "G017",
+  "arm": "jev",
+  "status": "answered",
+  "generation_calls": 1,
+  "answer": "Вывод: Охрана труда — это «система сохранения жизни и здоровья работников в процессе трудовой деятельности, включающая в себя правовые, социально-экономические, организационно-технические, санитарно-гигиенические, лечебно-профилактические, реабилитационные и иные мероприятия» [Фрагмент 1, ТК РФ ст.209].\n\nОбоснование: Определение закреплено в статье 209 ТК РФ «Основные понятия» (в ред. Федерального закона от 02.07.2021 N 311-ФЗ) [Фрагмент 1, ТК РФ ст.209]. Та же формулировка приведена во фрагменте 2 [Фрагмент 2, ТК РФ ст.209].\n\nПервоисточники: Трудовой кодекс РФ, статья 209.",
+  "finish_reason": "stop",
+  "elapsed_sec": 3.352088705985807,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 15647,
+    "completion_tokens": 836,
+    "reasoning_tokens": 638,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.0034213368
+  },
+  "provider_cost_usd": 0.0034213368,
+  "prompt_sha256": "8bd15c4f43cfb070f501e8729980b93a285586711e628ca74f5478be5456e011",
+  "response": {
+    "content": "Вывод: Охрана труда — это «система сохранения жизни и здоровья работников в процессе трудовой деятельности, включающая в себя правовые, социально-экономические, организационно-технические, санитарно-гигиенические, лечебно-профилактические, реабилитационные и иные мероприятия» [Фрагмент 1, ТК РФ ст.209].\n\nОбоснование: Определение закреплено в статье 209 ТК РФ «Основные понятия» (в ред. Федерального закона от 02.07.2021 N 311-ФЗ) [Фрагмент 1, ТК РФ ст.209]. Та же формулировка приведена во фрагменте 2 [Фрагмент 2, ТК РФ ст.209].\n\nПервоисточники: Трудовой кодекс РФ, статья 209.",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 836,
+        "prompt_tokens": 15647,
+        "total_tokens": 16483,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 638,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 2754,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.0034213368,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.0034213368,
+          "upstream_inference_prompt_cost": 0.0027190968,
+          "upstream_inference_completions_cost": 0.00070224
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668271-XjJabTYKEMaU6jIEspJL",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635b-03a3-7df1-a285-363f20f5ea49-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 15647,
+      "output_tokens": 836,
+      "total_tokens": 16483,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 2754,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 638
+      }
+    }
+  }
+}

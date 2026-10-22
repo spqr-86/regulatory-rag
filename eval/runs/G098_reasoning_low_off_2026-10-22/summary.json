@@ -1,0 +1,40 @@
+{
+  "case_id": "G098",
+  "completed_calls": 2,
+  "same_prompt_sha256": "914bced71625ca447479c6dd56324ab3472eb216e808f86c61e065b654d11459",
+  "only_request_difference": "extra_body.reasoning",
+  "provider_matched": true,
+  "provider_cost_usd": 0.0177572808,
+  "embedding_calls": 0,
+  "judge_calls": 0,
+  "transport_retries": 0,
+  "arms": {
+    "low": {
+      "elapsed_sec": 46.29294775001472,
+      "finish_reason": "length",
+      "answer_chars": 0,
+      "prompt_tokens": 15253,
+      "completion_tokens": 16000,
+      "reasoning_tokens": 16000,
+      "provider_cost_usd": 0.0135306108,
+      "cache_read_tokens": 15124,
+      "technical_success": false
+    },
+    "off": {
+      "elapsed_sec": 5.383922882028855,
+      "finish_reason": "stop",
+      "answer_chars": 4352,
+      "prompt_tokens": 15227,
+      "completion_tokens": 1225,
+      "reasoning_tokens": 0,
+      "provider_cost_usd": 0.00422667,
+      "cache_read_tokens": 0,
+      "technical_success": true
+    }
+  },
+  "manual_review": {
+    "low": "No visible answer; output budget exhausted entirely by reasoning.",
+    "off": "Semantic failure against frozen reference: treats independent food-industry category and work-in-appendix category in paragraph 20 as a combined condition; fails to preserve the reference uncertainty.",
+    "judge_used": false
+  }
+}

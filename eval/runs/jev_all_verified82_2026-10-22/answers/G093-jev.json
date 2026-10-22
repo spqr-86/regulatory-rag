@@ -1,0 +1,83 @@
+{
+  "case_id": "G093",
+  "arm": "jev",
+  "status": "answered",
+  "generation_calls": 1,
+  "answer": "Вывод: Обязанность хранить пересмотренные инструкции по охране труда нормами не установлена; установлено, что правила (стандарты) и инструкции по охране труда должны поддерживаться в актуальном состоянии и соответствовать производственным процессам работодателя, организационным или структурным изменениям [Фрагмент 1, 772н п.5].\n\nОбоснование: В предоставленном фрагменте п. 5 772н прямо указано: «Правила (стандарты) и инструкции по охране труда должны поддерживаться в актуальном состоянии и соответствовать производственным процессам работодателя, организационным или структурным изменениям» [Фрагмент 1, 772н п.5]. Требования именно о хранении пересмотренных инструкций по охране труда в этом фрагменте нет.\n\nПервоисточники: 772н.md — Об утверждении основных требований к порядку разработки и содержанию правил и инструкций по охране труда, разрабатываемых работодателем, п. 5.",
+  "finish_reason": "stop",
+  "elapsed_sec": 3.966910630988423,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 3066,
+    "completion_tokens": 1139,
+    "reasoning_tokens": 895,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.0010268496
+  },
+  "provider_cost_usd": 0.0010268496,
+  "prompt_sha256": "5762aac6756aa26d4fcab2f0f22aec0f71aff219cb974054cf2f4713d6c34b98",
+  "response": {
+    "content": "Вывод: Обязанность хранить пересмотренные инструкции по охране труда нормами не установлена; установлено, что правила (стандарты) и инструкции по охране труда должны поддерживаться в актуальном состоянии и соответствовать производственным процессам работодателя, организационным или структурным изменениям [Фрагмент 1, 772н п.5].\n\nОбоснование: В предоставленном фрагменте п. 5 772н прямо указано: «Правила (стандарты) и инструкции по охране труда должны поддерживаться в актуальном состоянии и соответствовать производственным процессам работодателя, организационным или структурным изменениям» [Фрагмент 1, 772н п.5]. Требования именно о хранении пересмотренных инструкций по охране труда в этом фрагменте нет.\n\nПервоисточники: 772н.md — Об утверждении основных требований к порядку разработки и содержанию правил и инструкций по охране труда, разрабатываемых работодателем, п. 5.",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 1139,
+        "prompt_tokens": 3066,
+        "total_tokens": 4205,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 895,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 2788,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.0010268496,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.0010268496,
+          "upstream_inference_prompt_cost": 7.00896e-05,
+          "upstream_inference_completions_cost": 0.00095676
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668484-iLWAzAkEdWJrpaMOl8iU",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635e-42a2-7ce2-b358-830af600c174-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 3066,
+      "output_tokens": 1139,
+      "total_tokens": 4205,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 2788,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 895
+      }
+    }
+  }
+}

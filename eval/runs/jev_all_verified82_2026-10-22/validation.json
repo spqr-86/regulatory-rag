@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "cases": 82,
+  "selector_journals": 2204,
+  "fresh_generator_calls": 150,
+  "replayed_no_context_rows": 14,
+  "same_non_message_request_parameters_on_all_75_pairs": true,
+  "all_prompts_match_frozen_controls": true,
+  "all_grouped_selections_replayed": true,
+  "all_usage_known": true,
+  "all_costs_known": true,
+  "ledger_matches_summary": true,
+  "served_provider_matched": true,
+  "no_judge_calls": true
+}

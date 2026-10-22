@@ -1,0 +1,83 @@
+{
+  "case_id": "G088",
+  "arm": "jev",
+  "status": "answered",
+  "generation_calls": 1,
+  "answer": "Вывод: Да, можно. Пункт 21 устанавливает только состав разделов, которые инструкция по охране труда должна содержать, но не устанавливает обязательный порядок их следования; запрета на изменение порядка в норме нет [Фрагмент 1, 772н п.21].\n\nОбоснование: В п.21 указано: «Инструкция по охране труда должна содержать: а) общие требования охраны труда; б) требования охраны труда перед началом работы; в) требования охраны труда во время работы; г) требования охраны труда в аварийных ситуациях; д) требования охраны труда по окончании работы» [Фрагмент 1, 772н п.21]. Формулировка «должна содержать» задаёт требование к составу разделов, а не к их последовательности. Прямого запрета менять порядок разделов в предоставленном фрагменте нет.\n\nПервоисточники: Приказ Министерства труда и социальной защиты РФ от 29.10.2021 № 772н, п.21.",
+  "finish_reason": "stop",
+  "elapsed_sec": 3.1807721559889615,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 3138,
+    "completion_tokens": 887,
+    "reasoning_tokens": 640,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.000836052
+  },
+  "provider_cost_usd": 0.000836052,
+  "prompt_sha256": "65bf2e004919a9eed156ec5f549ab4dc1845217cf0efda06acfd76c026ba56c5",
+  "response": {
+    "content": "Вывод: Да, можно. Пункт 21 устанавливает только состав разделов, которые инструкция по охране труда должна содержать, но не устанавливает обязательный порядок их следования; запрета на изменение порядка в норме нет [Фрагмент 1, 772н п.21].\n\nОбоснование: В п.21 указано: «Инструкция по охране труда должна содержать: а) общие требования охраны труда; б) требования охраны труда перед началом работы; в) требования охраны труда во время работы; г) требования охраны труда в аварийных ситуациях; д) требования охраны труда по окончании работы» [Фрагмент 1, 772н п.21]. Формулировка «должна содержать» задаёт требование к составу разделов, а не к их последовательности. Прямого запрета менять порядок разделов в предоставленном фрагменте нет.\n\nПервоисточники: Приказ Министерства труда и социальной защиты РФ от 29.10.2021 № 772н, п.21.",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 887,
+        "prompt_tokens": 3138,
+        "total_tokens": 4025,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 640,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 2760,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.000836052,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.000836052,
+          "upstream_inference_prompt_cost": 9.0972e-05,
+          "upstream_inference_completions_cost": 0.00074508
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668455-EvO4z6ppoYUVw3AZ7GUm",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635d-d3b4-77d3-b3dd-463cfb123f3d-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 3138,
+      "output_tokens": 887,
+      "total_tokens": 4025,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 2760,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 640
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "model": "google/gemini-4-argon",
+  "paid_calls": 1,
+  "retries": 0,
+  "fallbacks": 0,
+  "input_file": "brief-for-external.md",
+  "source_attachments_sent": false,
+  "elapsed_sec": 31.7,
+  "prompt_tokens": 879,
+  "completion_tokens": 1808,
+  "provider_cost_usd": null,
+  "status": "answered",
+  "earlier_full_payload": "blocked_before_execution_by_automatic_approval_review"
+}

@@ -1,0 +1,83 @@
+{
+  "case_id": "G006",
+  "arm": "jev",
+  "status": "answered",
+  "generation_calls": 1,
+  "answer": "Вывод: Минимальная продолжительность стажировки на рабочем месте — «не менее 2 смен» [Фрагмент 1, 2464 п.31].\n\nОбоснование: Пункт 31 устанавливает, что требования к продолжительности стажировки на рабочем месте устанавливаются локальными нормативными актами работодателя с учетом мнения профсоюзного или иного уполномоченного работниками органа (при наличии). При этом прямо указано: «продолжительность стажировки на рабочем месте должна составлять не менее 2 смен» [Фрагмент 1, 2464 п.31].\n\nПервоисточники: 2464.md, раздел III, пункт 31.",
+  "finish_reason": "stop",
+  "elapsed_sec": 1.758659636019729,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 3115,
+    "completion_tokens": 388,
+    "reasoning_tokens": 221,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.00098007
+  },
+  "provider_cost_usd": 0.00098007,
+  "prompt_sha256": "ee6040c8762e9ec0d376e49d6e696db9a70ed294542a583dfa6849ddbf03bfb2",
+  "response": {
+    "content": "Вывод: Минимальная продолжительность стажировки на рабочем месте — «не менее 2 смен» [Фрагмент 1, 2464 п.31].\n\nОбоснование: Пункт 31 устанавливает, что требования к продолжительности стажировки на рабочем месте устанавливаются локальными нормативными актами работодателя с учетом мнения профсоюзного или иного уполномоченного работниками органа (при наличии). При этом прямо указано: «продолжительность стажировки на рабочем месте должна составлять не менее 2 смен» [Фрагмент 1, 2464 п.31].\n\nПервоисточники: 2464.md, раздел III, пункт 31.",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 388,
+        "prompt_tokens": 3115,
+        "total_tokens": 3503,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 221,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.00098007,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.00098007,
+          "upstream_inference_prompt_cost": 0.00065415,
+          "upstream_inference_completions_cost": 0.00032592
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668257-ceH5tfvPdbb1ckW7j0dH",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635a-ce7e-79d1-aa82-c1b3eeecb585-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 3115,
+      "output_tokens": 388,
+      "total_tokens": 3503,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 0,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 221
+      }
+    }
+  }
+}

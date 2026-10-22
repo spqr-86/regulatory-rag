@@ -1,0 +1,77 @@
+{
+  "case_id": "G098",
+  "selector_calls": 30,
+  "generator_calls": 2,
+  "embedding_calls": 0,
+  "judge_calls": 0,
+  "selector_provider_cost_usd": 0.0023632139999999993,
+  "selector_sum_request_elapsed_sec": 8.389645114075392,
+  "selected_ids": [
+    1,
+    2,
+    5,
+    6,
+    7,
+    8,
+    10,
+    11,
+    19,
+    20,
+    21,
+    22,
+    25,
+    28,
+    30
+  ],
+  "context_chars": {
+    "all": 38164,
+    "jev": 20230
+  },
+  "context_reduction_fraction": 0.4699192956713133,
+  "all_request_equals_previous_low_control": true,
+  "same_non_message_request_parameters": true,
+  "arms": {
+    "all": {
+      "elapsed_sec": 21.758985127031337,
+      "finish_reason": "stop",
+      "answer_chars": 2015,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "node": "generate",
+      "prompt_tokens": 15253,
+      "completion_tokens": 6707,
+      "reasoning_tokens": 6131,
+      "provider": "Fireworks",
+      "provider_cost_usd": 0.00883701,
+      "cache_read_tokens": 0
+    },
+    "jev": {
+      "elapsed_sec": 22.608591491996776,
+      "finish_reason": "stop",
+      "answer_chars": 1964,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "node": "generate",
+      "prompt_tokens": 8823,
+      "completion_tokens": 5125,
+      "reasoning_tokens": 4534,
+      "provider": "Fireworks",
+      "provider_cost_usd": 0.0055647144,
+      "cache_read_tokens": 2882
+    }
+  },
+  "input_token_reduction_fraction": 0.4215564151314496,
+  "jev_chain_provider_cost_usd": 0.0079279284,
+  "total_experiment_provider_cost_usd": 0.0167649384,
+  "manual_reference_review": {
+    "all": "Partial/overconfident relative to the frozen reference: correctly distinguishes the independent food-industry category from appendix work, but gives unconditional yes where the reference requires uncertainty. This is not an independent finding of legal incorrectness.",
+    "jev": "Partial/unsupported qualification: preserves general-rule uncertainty and absence of an office-worker exception, but introduces employer list designation as a condition of the obligation.",
+    "judges_used": false,
+    "absolute_legal_correctness_established": false
+  },
+  "limitations": [
+    "One fresh call per arm; All succeeded this time despite previous identical-prompt length failures",
+    "Different cache state: All 0, Jev 2882 cached input tokens",
+    "Selection changes evidence composition and length together; not a pure length ablation",
+    "Existing partial windows remain; no proof of full legal completeness",
+    "Standalone paragraph 21 block was dropped, but copies of its text remain in selected raw blocks 25,28,30"
+  ]
+}

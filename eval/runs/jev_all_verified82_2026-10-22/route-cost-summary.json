@@ -1,0 +1,17 @@
+{
+  "simple": {
+    "cases": 46,
+    "all_usd": 0.1961816052,
+    "jev_chain_usd": 0.2106168204
+  },
+  "complex": {
+    "cases": 29,
+    "all_usd": 0.1379002716,
+    "jev_chain_usd": 0.1456620564
+  },
+  "mixed_all_simple_jev_complex_usd": 0.3418436616,
+  "quality_measured": false,
+  "mixed_failed_cases": [
+    "G098"
+  ]
+}

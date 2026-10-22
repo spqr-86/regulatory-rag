@@ -1,0 +1,50 @@
+{
+  "assigned_cases": 82,
+  "fresh_paired_cases": 75,
+  "replayed_no_context_case_ids": [
+    "G035",
+    "G036",
+    "G037",
+    "G038",
+    "G039",
+    "G040",
+    "G041"
+  ],
+  "fresh_generator_calls": 150,
+  "selector_calls": 2204,
+  "judge_calls": 0,
+  "embedding_calls": 0,
+  "context_chars": {
+    "all": 2842618,
+    "jev": 796194
+  },
+  "context_reduction_fraction": 0.7199081973026273,
+  "fragment_counts": {
+    "all": 2204,
+    "jev": 528
+  },
+  "all_input_tokens": 1018168,
+  "jev_input_tokens": 439105,
+  "input_token_reduction_fraction": 0.5687303077684626,
+  "all_reasoning_tokens": 148172,
+  "jev_reasoning_tokens": 160144,
+  "selector_provider_usd": 0.137850846,
+  "all_provider_usd": 0.3340818768,
+  "jev_generator_provider_usd": 0.2184280308,
+  "jev_chain_provider_usd": 0.35627887680000003,
+  "jev_chain_cost_delta_fraction": 0.06644179628243752,
+  "total_experiment_provider_usd": 0.6903607536,
+  "all_generator_p50_sec": 7.40593234699918,
+  "jev_generator_p50_sec": 9.47965665400261,
+  "selector_p50_sec": 7.361772874020971,
+  "jev_selector_plus_generator_p50_sec": 16.6718449369655,
+  "both_answered": 74,
+  "all_failed_jev_answered": [
+    "G098"
+  ],
+  "all_answered_jev_failed": [],
+  "all_cache_read_input_tokens": 201504,
+  "jev_cache_read_input_tokens": 204024,
+  "unknown_cost_calls": 0,
+  "quality_measured": false
+}

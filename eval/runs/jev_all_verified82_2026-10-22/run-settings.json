@@ -1,0 +1,17 @@
+{
+  "user_request": "Run Jev on the entire dataset and compare with All, without a judge",
+  "scope": "75 frozen-context paired fresh generations; 7 original no-context graph replies replayed",
+  "accounted_ceiling_usd": 1.5,
+  "selector_case_reserve_usd": 0.008,
+  "generator_call_reserve_usd": 0.04,
+  "selector_workers": 4,
+  "generation_workers": 4,
+  "runner_sha256": "f5808343b02e38c1cd5b7ecda41d594250ae685ff77748876da98d04c0485f40",
+  "manifest_sha256": "ad2354b5c3684cd472103ca84f54a2b28fd00b8420d424bbc479c1788f38b07b",
+  "expected_selector_requests": 2204,
+  "expected_generator_calls": 150,
+  "judge_calls": 0,
+  "embedding_calls": 0,
+  "log": "/tmp/regrag-jev-all82-run.log",
+  "limits": "Reservation guard stops new calls; unknown bills retain reserves. It is not an upstream account spending limit."
+}

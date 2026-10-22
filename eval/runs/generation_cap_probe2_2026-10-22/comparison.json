@@ -1,0 +1,56 @@
+[
+  {
+    "case_id": "G066",
+    "old_elapsed_sec": 370.40570768597536,
+    "new_elapsed_sec": 46.84350965201156,
+    "old_provider_cost_usd": 0.1120390552,
+    "new_provider_cost_usd": 0.009308879999999999,
+    "old_path": "complex",
+    "new_path": "simple",
+    "same_context": false,
+    "old_context_sha256": "f8005a87c08a440308fd391a6f8913fa39dd2092f78696d17210a94fec17ce56",
+    "new_context_sha256": "b4aadb8809a663596bee2bf5da8270cfd348eef378cd450fd44f5182c6c7f651",
+    "generation_failed": false,
+    "generation_finish_reasons": [
+      "stop"
+    ],
+    "generation_completion_tokens": [
+      8491
+    ],
+    "generation_reasoning_tokens": [
+      7964
+    ],
+    "generation_provider_cost_usd": [
+      0.00922173
+    ]
+  },
+  {
+    "case_id": "G098",
+    "old_elapsed_sec": 446.66763479000656,
+    "new_elapsed_sec": 128.0379510249477,
+    "old_provider_cost_usd": 0.1130008236,
+    "new_provider_cost_usd": 0.029696667600000004,
+    "old_path": "simple",
+    "new_path": "simple",
+    "same_context": false,
+    "old_context_sha256": "9d3699a00394f600a09c4937db5fdcd8a97fe8e7cd79557f9b64619e36248b11",
+    "new_context_sha256": "d796fcd8af5267d6368d97ff7cd15eb0dbe13aff5cb06f7e715e11250f13430d",
+    "generation_failed": true,
+    "generation_finish_reasons": [
+      "length",
+      "length"
+    ],
+    "generation_completion_tokens": [
+      16000,
+      16000
+    ],
+    "generation_reasoning_tokens": [
+      16000,
+      16000
+    ],
+    "generation_provider_cost_usd": [
+      0.0160763568,
+      0.0135306108
+    ]
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "case_id": "G013",
+  "arm": "all",
+  "status": "answered",
+  "generation_calls": 1,
+  "answer": "Вывод: Да, может. На микропредприятии проверка знания работником требований охраны труда может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда [Фрагмент 1, 2464 п.101].\n\nОбоснование: В п. 101 прямо указано: «Проверка знания работником требований охраны труда на микропредприятии может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда» [Фрагмент 1, 2464 п.101]. Также в п. 44 упоминается «лицо, назначенное на микропредприятии работодателем для проведения проверки знания требований охраны труда в соответствии с пунктом 101 настоящих Правил» [Фрагмент 16, 2464 п.44].\n\nПервоисточники: 2464.md — Правила обучения по охране труда, раздел X «Особенности организации обучения по охране труда на микропредприятиях», п. 101; раздел VI, п. 44.",
+  "finish_reason": "stop",
+  "elapsed_sec": 3.4063152450253256,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 8475,
+    "completion_tokens": 497,
+    "reasoning_tokens": 233,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.0016226364
+  },
+  "provider_cost_usd": 0.0016226364,
+  "prompt_sha256": "acfb57b1b964b9c2848acff25c661b6838fc4eb9b53443f1a2e41f2ffe86d746",
+  "response": {
+    "content": "Вывод: Да, может. На микропредприятии проверка знания работником требований охраны труда может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда [Фрагмент 1, 2464 п.101].\n\nОбоснование: В п. 101 прямо указано: «Проверка знания работником требований охраны труда на микропредприятии может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда» [Фрагмент 1, 2464 п.101]. Также в п. 44 упоминается «лицо, назначенное на микропредприятии работодателем для проведения проверки знания требований охраны труда в соответствии с пунктом 101 настоящих Правил» [Фрагмент 16, 2464 п.44].\n\nПервоисточники: 2464.md — Правила обучения по охране труда, раздел X «Особенности организации обучения по охране труда на микропредприятиях», п. 101; раздел VI, п. 44.",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 497,
+        "prompt_tokens": 8475,
+        "total_tokens": 8972,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 233,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 2792,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.0016226364,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.0016226364,
+          "upstream_inference_prompt_cost": 0.0012051564,
+          "upstream_inference_completions_cost": 0.00041748
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668273-SkCrfBv8RFuaEIeU88AW",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635b-0ba2-7df1-8e1d-f4f1dfe86710-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 8475,
+      "output_tokens": 497,
+      "total_tokens": 8972,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 2792,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 233
+      }
+    }
+  }
+}

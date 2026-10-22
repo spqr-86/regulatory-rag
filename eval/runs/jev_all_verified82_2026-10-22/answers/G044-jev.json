@@ -1,0 +1,83 @@
+{
+  "case_id": "G044",
+  "arm": "jev",
+  "status": "answered",
+  "generation_calls": 1,
+  "answer": "Вывод: Нет, не ежегодно. Плановое обучение требованиям охраны труда по программам, указанным в подпунктах «а» и «б» пункта 46, проходят с периодичностью **«не реже одного раза в 3 года»** [Фрагмент 1, 2464 п.59].\n\nОбоснование: В пункте 59 прямо установлена периодичность для программ «а» и «б» — **«не реже одного раза в 3 года»** [Фрагмент 1, 2464 п.59]. Ежегодная периодичность для этих программ во фрагментах не указана. Пункт 60 регулирует иную программу — подпункт «в» пункта 46, поэтому к вопросу о программах «а» и «б» не применяется [Фрагмент 2, 2464 п.60].\n\nПервоисточники: 2464.md — Правила, раздел VI, пункты 59, 60.",
+  "finish_reason": "stop",
+  "elapsed_sec": 2.680963779974263,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 3303,
+    "completion_tokens": 661,
+    "reasoning_tokens": 425,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.0006820968
+  },
+  "provider_cost_usd": 0.0006820968,
+  "prompt_sha256": "498b31c9207e3bf0c5e1eb7a622cb9756a1640e9c674c73e250cf69a5108411d",
+  "response": {
+    "content": "Вывод: Нет, не ежегодно. Плановое обучение требованиям охраны труда по программам, указанным в подпунктах «а» и «б» пункта 46, проходят с периодичностью **«не реже одного раза в 3 года»** [Фрагмент 1, 2464 п.59].\n\nОбоснование: В пункте 59 прямо установлена периодичность для программ «а» и «б» — **«не реже одного раза в 3 года»** [Фрагмент 1, 2464 п.59]. Ежегодная периодичность для этих программ во фрагментах не указана. Пункт 60 регулирует иную программу — подпункт «в» пункта 46, поэтому к вопросу о программах «а» и «б» не применяется [Фрагмент 2, 2464 п.60].\n\nПервоисточники: 2464.md — Правила, раздел VI, пункты 59, 60.",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 661,
+        "prompt_tokens": 3303,
+        "total_tokens": 3964,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 425,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 2754,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.0006820968,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.0006820968,
+          "upstream_inference_prompt_cost": 0.0001268568,
+          "upstream_inference_completions_cost": 0.00055524
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668287-96IBGsqnUTeVFqJ5Y8T6",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635b-4052-7362-a0d2-26a21e45417f-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 3303,
+      "output_tokens": 661,
+      "total_tokens": 3964,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 2754,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 425
+      }
+    }
+  }
+}
