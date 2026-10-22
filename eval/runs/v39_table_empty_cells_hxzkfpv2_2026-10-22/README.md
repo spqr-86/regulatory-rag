@@ -17,4 +17,17 @@ Paid: embeddings ≈$0.1 (estimate), one G020 generation, query embeddings.
 | hxzkfpv2 (v3.9) | 16 | 18 | 18 | 20 |
 Deterministic (changed questions rerun twice). Regressions: row 23 rank 1→12, row 27 1→miss
 (pool 13→none); chunk texts of 23/27 identical, only other rows gained marks. Gains: 25 27→22, 28 9→8.
-Cause not diagnosed. Do not activate before diagnosing 23/27 and golden regression.
+
+## Cause of 23/27: HNSW recall, not v3.9 content (`ann_vs_exact_2327.py`)
+Stored vectors of rows 23/27 are identical across snapshots (cos 1.0, = re-embedding of the text).
+Exact cosine ranks are the same in both: row 23 → 2, 3; row 27 → 33/32.
+Chroma HNSW (l2, ef_search 100, M 16, same config) in hxzkfpv2 misses them:
+| row | k | mzpk3rmh ANN rank | hxzkfpv2 ANN rank |
+|---|---|---|---|
+| 23 | 12 / 60 / 100 / 200 | 2, 3 | none |
+| 27 | 60 (complex stage) | 33 | none |
+Row 23 still reaches final rank 12 via BM25 (rank 6); row 27 has no BM25 path.
+ANN recall vs exact for the row-23 query: 0.83–0.87 (hxzkfpv2) vs 0.91–1.00 (mzpk3rmh).
+So the hit@k drop is index-build noise; any rebuild can win or lose rows this way.
+Option (not done, needs a decision): exact search or higher ef_search for a 13k-chunk corpus.
+Activation still waits for the golden regression (LangSmith key).
