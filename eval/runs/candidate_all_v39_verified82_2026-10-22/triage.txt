@@ -1,0 +1,24 @@
+cases 82 provider_cost_usd 0.538 elapsed median/max 16 447
+  doc_cited: 71/73
+  oos_handled: 7/7
+  retrieval_hit: 68/73
+flags 19
+  G008 ['parent_lost=13']
+  G013 ['parent_lost=9']
+  G046 ['parent_lost=2']
+  G061 ['parent_lost=4']
+  G065 ['retrieval_hit=0(miss)']
+  G066 ['FAIL']
+  G070 ['retrieval_hit=0(miss)']
+  G071 ['parent_lost=6']
+  G072 ['parent_lost=5']
+  G088 ['parent_lost=6']
+  G089 ['parent_lost=7']
+  G090 ['parent_lost=4']
+  G093 ['retrieval_hit=0(miss)', 'doc_cited=0(not_cited)', 'parent_lost=7']
+  G098 ['FAIL']
+  G099 ['retrieval_hit=0(miss)']
+  G102 ['retrieval_hit=0(miss)']
+  G104 ['parent_lost=3']
+  G156 ['doc_cited=0(not_cited)']
+  G161 ['parent_lost=1']
