@@ -11,6 +11,7 @@ Responsibilities:
 # ANCHOR: Production adapters between storage/LLM clients and the v7 graph.
 # Inputs are backend results and packed passages; outputs are injected search,
 # rerank, expansion, and generation callables with normalized usage records.
+# Generation retries a length-truncated response once, retaining both usage records.
 
 from __future__ import annotations
 
@@ -395,11 +396,16 @@ def make_expand_fn(llm, n: int = 3) -> Callable[..., tuple]:
     return _expand
 
 
+class GenerationTruncatedError(ValueError):
+    """Both generation attempts exhausted their output budget."""
+
+
 def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
     """Create an LLM-backed answer generation function for v7 generate_answer node.
 
-    Signature: fn(query, active_query, passages) -> (answer_text, LLMUsage) —
-    the answer plus the token usage of the call (roadmap 4a).
+    Signature: fn(query, active_query, passages) -> (answer_text, usage).
+    A single call returns LLMUsage; a length retry returns two records, as
+    accepted by usage.unpack. Both billed attempts survive even on failure.
     Relies on ChatGoogleGenerativeAI's built-in retry (max_retries=3 in
     ``get_gemini_llm``) for transient 5xx / 429 errors. On final failure
     returns a safe diagnostic with an explicit generation_failed flag.
@@ -413,6 +419,7 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
         usage = {**_zero_usage(model, "generate"), "n_passages": 0}
         attempted = False
         response = None
+        usages: list[LLMUsage] = []
         try:
             if not passages:
                 raise ValueError("Empty generation context")
@@ -424,36 +431,48 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
             )
             if len(prompt) // 4 > v7_config.PROMPT_TOKEN_BUDGET:
                 raise ValueError("prompt budget exceeded")
-            attempted = True
-            usage["n_passages"] = len(passages)
-            started = time.perf_counter()
-            response = llm.invoke([HumanMessage(content=prompt)])
-            # Providers may charge for reasoning even when visible content is empty.
-            usage = {
-                **usage_from_response(response, model, "generate"),
-                "n_passages": len(passages),
-            }
-            usage["finish_reason"] = (
-                getattr(response, "response_metadata", None) or {}
-            ).get("finish_reason")
-            answer = extract_text(response.content).strip()
-            if not answer:
-                raise ValueError("Empty generation response")
-            usage["usage_unknown"] = not bool(
-                getattr(response, "usage_metadata", None)
-                or (getattr(response, "response_metadata", None) or {}).get(
-                    "token_usage"
+            for attempt in range(2):
+                attempted = True
+                response = None
+                usage = {
+                    **_zero_usage(model, "generate"),
+                    "n_passages": len(passages),
+                }
+                usages.append(usage)
+                started = time.perf_counter()
+                response = llm.invoke([HumanMessage(content=prompt)])
+                # Reasoning is billed even when no visible content is returned.
+                usage.update(usage_from_response(response, model, "generate"))
+                usage["finish_reason"] = (
+                    getattr(response, "response_metadata", None) or {}
+                ).get("finish_reason")
+                usage["usage_unknown"] = not bool(
+                    getattr(response, "usage_metadata", None)
+                    or (getattr(response, "response_metadata", None) or {}).get(
+                        "token_usage"
+                    )
                 )
-            )
-            logger.info(
-                "generate.timing.llm",
-                llm_s=round(time.perf_counter() - started, 3),
-                completion_tokens=usage["completion_tokens"],
-                reasoning_tokens=usage["reasoning_tokens"],
-                provider=usage["provider"],
-                answer_chars=len(answer),
-            )
-            return answer, usage
+                if usage["finish_reason"] in ("length", "MAX_TOKENS"):
+                    if attempt == 0:
+                        logger.warning(
+                            "generate.length_retry",
+                            model=model,
+                            completion_tokens=usage["completion_tokens"],
+                        )
+                        continue
+                    raise GenerationTruncatedError("Generation output truncated")
+                answer = extract_text(response.content).strip()
+                if not answer:
+                    raise ValueError("Empty generation response")
+                logger.info(
+                    "generate.timing.llm",
+                    llm_s=round(time.perf_counter() - started, 3),
+                    completion_tokens=usage["completion_tokens"],
+                    reasoning_tokens=usage["reasoning_tokens"],
+                    provider=usage["provider"],
+                    answer_chars=len(answer),
+                )
+                return answer, usages if len(usages) > 1 else usage
         except Exception as exc:
             logger.warning("generate.failed", error_type=type(exc).__name__)
             usage.update(
@@ -473,7 +492,7 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
             return (
                 "Не удалось сформировать ответ из-за технического сбоя. "
                 "Пожалуйста, повторите запрос позже.",
-                usage,
+                usages if len(usages) > 1 else usage,
             )
 
     return _generate

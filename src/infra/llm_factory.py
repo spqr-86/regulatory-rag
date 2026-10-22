@@ -1,6 +1,7 @@
 # ANCHOR: Provider factories translate shared settings and caller overrides into
 # native requests. SIMPLE_REASONING_EFFORT applies only to get_simple_llm;
 # thinking_budget=0 always disables OpenRouter reasoning.
+# OpenRouter's shared output cap includes reasoning; explicit caller caps win.
 
 from __future__ import annotations
 
@@ -173,6 +174,7 @@ def _create_openrouter_llm(**kwargs):
     client_kwargs, extra_body = _openrouter_request_fields(
         thinking_budget, reasoning_effort
     )
+    client_kwargs.update(kwargs)
     _log.info(
         "llm_factory.openrouter_request",
         model=model,
@@ -188,7 +190,6 @@ def _create_openrouter_llm(**kwargs):
         timeout=settings.REQUEST_TIMEOUT,
         max_retries=3,
         **client_kwargs,
-        **kwargs,
     )
 
 

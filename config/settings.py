@@ -81,7 +81,10 @@ class Settings(BaseSettings):
     SIMPLE_REASONING_EFFORT: (
         Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
     ) = None
-    OPENROUTER_MAX_TOKENS: int | None = Field(default=None, gt=0)
+    # Shared output cap includes reasoning. The uncapped generator exhausted
+    # 131072 tokens without an answer in G066/G098 (22.10); successful calls
+    # in that run peaked at 6688. Explicit per-client caps override this value.
+    OPENROUTER_MAX_TOKENS: int | None = Field(default=16000, gt=0)
     OPENROUTER_PROVIDER_SORT: Literal["latency", "throughput", "price"] | None = None
     # Eval judge — independent from pipeline provider
     JUDGE_LLM_PROVIDER: str = "openai"
