@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+# ANCHOR: pure expansion regressions cover references, scope and bbox siblings.
 from unittest.mock import MagicMock
 
 import pytest
@@ -10,6 +11,36 @@ from langchain_core.documents import Document
 
 def _passage(text: str, source: str = "2464.pdf", score: float = 0.5) -> dict:
     return {"text": text, "score": score, "metadata": {"source": source}}
+
+
+@pytest.mark.unit
+def test_bbox_siblings_emitted_once_for_multiple_anchors():
+    from src.v7.cross_ref import expand_cross_references
+
+    metadata = {"source": "29н.pdf", "page_no": 9, "bbox": "same-block"}
+    anchors = [
+        {
+            "text": f"Исходный фрагмент {cid}",
+            "chunk_id": cid,
+            "score": 0.5,
+            "metadata": {**metadata, "chunk_id": cid},
+        }
+        for cid in (95, 96, 94)
+    ]
+    siblings = [
+        Document(
+            page_content=f"Соседний фрагмент {cid}",
+            metadata={**metadata, "chunk_id": cid},
+        )
+        for cid in (93, 97)
+    ]
+    backend = MagicMock()
+    backend.get_by_filter.return_value = siblings
+    result = expand_cross_references(anchors, backend, bm25_fn=lambda *a, **k: [])
+
+    assert [p["chunk_id"] for p in result] == [95, 93, 97, 96, 94]
+    assert [p for p in result if not p.get("cross_ref")] == anchors
+    assert all(p["score"] == 0.5 for p in result)
 
 
 @pytest.mark.unit
@@ -101,9 +132,9 @@ def test_expand_adds_referenced_chunk():
     result = expand_cross_references([original], backend)
 
     texts = [p["text"] for p in result]
-    assert any("Периодичность инструктажа" in t for t in texts), (
-        "п.46 chunk must be in result"
-    )
+    assert any(
+        "Периодичность инструктажа" in t for t in texts
+    ), "п.46 chunk must be in result"
 
 
 @pytest.mark.unit
@@ -241,9 +272,9 @@ def test_clause_ref_no_false_positive():
     result = expand_cross_references([passage], backend)
     added_texts = [p["text"] for p in result if p.get("cross_ref")]
 
-    assert false_positive_1.page_content not in added_texts, (
-        "2464 should not match п.46"
-    )
+    assert (
+        false_positive_1.page_content not in added_texts
+    ), "2464 should not match п.46"
     assert false_positive_2.page_content not in added_texts, "146 should not match п.46"
     assert true_positive.page_content in added_texts, "real п.46 chunk must be added"
 
@@ -274,9 +305,9 @@ def test_subpara_no_bare_letter_match():
     result = expand_cross_references([passage], backend)
     added_texts = [p["text"] for p in result if p.get("cross_ref")]
 
-    assert bare_letter.page_content not in added_texts, (
-        "bare letter chunk must not match"
-    )
+    assert (
+        bare_letter.page_content not in added_texts
+    ), "bare letter chunk must not match"
     assert real_subpara.page_content in added_texts, "real subpara marker must match"
 
 
@@ -330,7 +361,7 @@ def test_article_ref_phrase_match():
     result = expand_cross_references([passage], backend)
     added_texts = [p["text"] for p in result if p.get("cross_ref")]
 
-    assert bare_number.page_content not in added_texts, (
-        "bare '5' must not match статьи 5"
-    )
+    assert (
+        bare_number.page_content not in added_texts
+    ), "bare '5' must not match статьи 5"
     assert phrase_match.page_content in added_texts, "'статьёй 5' phrase must match"

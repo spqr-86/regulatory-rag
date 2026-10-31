@@ -1,3 +1,4 @@
+# ANCHOR: pack regressions protect context order, evidence retention and budgets.
 import copy
 
 import pytest
@@ -11,6 +12,20 @@ def _p(chunk_id, source="doc.pdf", text="t"):
 
 
 PLAN = {"threshold": 0.5}
+
+
+def test_merge_new_tail_deduplicates_additions_without_losing_other_evidence():
+    base = [_p(1, text="base")]
+    new = _p(93, text="same text")
+    same_text_other_source = _p(93, source="other.pdf", text="same text")
+    distinct_text_same_id = _p(93, text="same text with an additional condition")
+    expanded = base + [new, new, same_text_other_source, new, distinct_text_same_id]
+    before = copy.deepcopy(expanded)
+
+    result = pc._merge_new_at_tail(base, expanded)
+
+    assert result == base + [new, same_text_other_source, distinct_text_same_id]
+    assert expanded == before
 
 
 @pytest.fixture(autouse=True)

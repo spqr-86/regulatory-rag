@@ -1,0 +1,139 @@
+{
+  "completed": 3,
+  "provider_cost_usd": 0.036621492,
+  "by_provider": {
+    "fireworks": {
+      "calls": 1,
+      "answered": 0,
+      "empty_length": 1,
+      "provider_cost_usd": 0.0237759
+    },
+    "together": {
+      "calls": 2,
+      "answered": 2,
+      "empty_length": 0,
+      "provider_cost_usd": 0.012845592
+    }
+  },
+  "results": [
+    {
+      "call": 1,
+      "arm": "fireworks",
+      "request_id": "gen-1793308825-AT5g1bamWWjOOhvb2Yel",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "length",
+      "elapsed_sec": 82.97643476899248,
+      "content_chars": 0,
+      "reasoning_chars": 64915,
+      "long_paragraphs": 205,
+      "unique_long_paragraphs": 67,
+      "max_exact_paragraph_occurrences": 32,
+      "usage": {
+        "cost": "0.0237759",
+        "prompt_tokens": 15253,
+        "completion_tokens": 16000,
+        "total_tokens": 31253,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0237759,
+          "upstream_inference_prompt_cost": 0.0045759,
+          "upstream_inference_completions_cost": 0.0192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 16000,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.0237759,
+      "raw_sha256": "fb07ee65d0b54c6619df0903fd6e249aca29f2930dcc5bf28d67c9bea684079a"
+    },
+    {
+      "call": 2,
+      "arm": "together",
+      "request_id": "gen-1793308908-w0mF90PnmFyaedAfvXji",
+      "actual_provider": "Together",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 7.303213777020574,
+      "content_chars": 1728,
+      "reasoning_chars": 10260,
+      "long_paragraphs": 19,
+      "unique_long_paragraphs": 19,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.0086811",
+        "prompt_tokens": 15253,
+        "completion_tokens": 3421,
+        "total_tokens": 18674,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0086811,
+          "upstream_inference_prompt_cost": 0.0045759,
+          "upstream_inference_completions_cost": 0.0041052
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2891,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.0086811,
+      "raw_sha256": "3e066b7d47b3c9d0d64e08d37f8d493638b3b6d8f683585291815cb3e863ec31"
+    },
+    {
+      "call": 3,
+      "arm": "together",
+      "request_id": "gen-1793308915-KT3eE7dxk5bGbUANPv2T",
+      "actual_provider": "Together",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 8.24412966798991,
+      "content_chars": 1729,
+      "reasoning_chars": 11535,
+      "long_paragraphs": 14,
+      "unique_long_paragraphs": 14,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.004164492",
+        "prompt_tokens": 15253,
+        "completion_tokens": 3389,
+        "total_tokens": 18642,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 15232,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.004164492,
+          "upstream_inference_prompt_cost": 9.7692e-05,
+          "upstream_inference_completions_cost": 0.0040668
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2873,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.004164492,
+      "raw_sha256": "a5e12d4200db89e0481357e7e525f223f79db900624a9dbb9aab71610cccd28f"
+    }
+  ],
+  "quality_evaluated": false,
+  "direct_fireworks_tested": false
+}

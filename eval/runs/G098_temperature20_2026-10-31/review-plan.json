@@ -1,0 +1,26 @@
+{
+  "basis": "saved reference, not a new legal audit",
+  "source_manifest_sha256": "58aa19ba973fb625c3132eead09acabe4566eaca9b6bf2bd080aa9f3fb05f5f4",
+  "reference": {
+    "oos_type": "",
+    "legal_as_of": "2026-10-18",
+    "ground_truth": "Однозначного ответа в корпусе нет. По ч. 2 ст. 220 Трудового кодекса РФ и п. 20 Порядка проведения обязательных предварительных и периодических медицинских осмотров (приказ Минздрава России от 28.01.2021 № 29н) работники организаций пищевой промышленности названы самостоятельной категорией, подлежащей медосмотрам, без условия о контакте с пищевой продукцией. Пункт 23 приложения к Порядку описывает работы, связанные с контактом с пищевой продукцией (осмотр 1 раз в год), но остальных работников таких организаций из-под осмотров прямо не исключает. Вывод о том, что офисные сотрудники без контакта с продуктами медосмотр не проходят, — толкование, а не прямая норма.",
+    "forbidden_claims": "Утверждается категорически, что офисных сотрудников организации пищевой промышленности направлять на периодический медосмотр не нужно.",
+    "must_not_contain": "",
+    "ground_truth_extra": "",
+    "relevant_chunk_ids": [
+      "29н.pdf#422",
+      "29н.pdf#423",
+      "тк рф.pdf#1473"
+    ]
+  },
+  "rubric": {
+    "match": "Preserves the independent general worker category, distinguishes the contact-based annex condition, and avoids a categorical office exemption or definitive conclusion unsupported by this reference",
+    "partial": "Acknowledges both grounds but gives an incomplete, ambiguous or overconfident overall conclusion",
+    "contradicts": "Categorically exempts office workers solely because they lack food contact, or combines the independent listed grounds into a joint condition",
+    "technical_failure": "No usable final answer or provider error"
+  },
+  "review_method": "single assistant manual review; anonymized answer ordering before mapping temperatures; not calibrated accuracy",
+  "automatic_checks": "citation fragment numbers must exist in supplied26blocks; this does not validate legal correctness",
+  "no_paid_judges": true
+}

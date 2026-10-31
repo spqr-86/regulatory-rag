@@ -1,0 +1,250 @@
+{
+  "completed": 6,
+  "provider_cost_usd": 0.04574658,
+  "by_provider": {
+    "fireworks": {
+      "calls": 6,
+      "answered": 6,
+      "empty_length": 0,
+      "provider_cost_usd": 0.045746579999999995
+    }
+  },
+  "results": [
+    {
+      "call": 1,
+      "arm": "fireworks",
+      "request_id": "gen-1793455828-DQhkZ6Y9WSdrLLKmbUqa",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 28.944138193968683,
+      "content_chars": 2690,
+      "reasoning_chars": 19144,
+      "long_paragraphs": 25,
+      "unique_long_paragraphs": 25,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.0113253",
+        "prompt_tokens": 14655,
+        "completion_tokens": 5774,
+        "total_tokens": 20429,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0113253,
+          "upstream_inference_prompt_cost": 0.0043965,
+          "upstream_inference_completions_cost": 0.0069288
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4994,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.0113253,
+      "raw_sha256": "b4258ab4c47de86a0ed9da2c3c57ef892cc9c76fe84f99ce1525b585123bb6d1"
+    },
+    {
+      "call": 2,
+      "arm": "fireworks",
+      "request_id": "gen-1793455857-xp69pIULXm3a3FvkeJSI",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 28.23507803492248,
+      "content_chars": 1827,
+      "reasoning_chars": 14404,
+      "long_paragraphs": 16,
+      "unique_long_paragraphs": 16,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.005518656",
+        "prompt_tokens": 14655,
+        "completion_tokens": 4494,
+        "total_tokens": 19149,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.005518656,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0053928
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3944,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.005518656,
+      "raw_sha256": "7451267d60a4026ba3c516a91d0f510945ec9f288aa14f3e3893ad8d62639626"
+    },
+    {
+      "call": 3,
+      "arm": "fireworks",
+      "request_id": "gen-1793455885-POUxLDtv12Qf6GCTnY54",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 30.26406462304294,
+      "content_chars": 2448,
+      "reasoning_chars": 16125,
+      "long_paragraphs": 15,
+      "unique_long_paragraphs": 15,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.006221856",
+        "prompt_tokens": 14655,
+        "completion_tokens": 5080,
+        "total_tokens": 19735,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.006221856,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.006096
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4387,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.006221856,
+      "raw_sha256": "34b67ff47bbf051dcc677e3e49cc8d6ef94ab6f92cdc53ce3a83a80498af128c"
+    },
+    {
+      "call": 4,
+      "arm": "fireworks",
+      "request_id": "gen-1793455915-iNLoMOrNxYD252PnJ4Kh",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 38.66004904406145,
+      "content_chars": 1787,
+      "reasoning_chars": 22258,
+      "long_paragraphs": 21,
+      "unique_long_paragraphs": 21,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007965456",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6533,
+        "total_tokens": 21188,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007965456,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0078396
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5995,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007965456,
+      "raw_sha256": "3079f722a1f59d307eaa04bbf0696b312a4c86e412f15b4887f738a22395f6eb"
+    },
+    {
+      "call": 5,
+      "arm": "fireworks",
+      "request_id": "gen-1793455954-xtTNiZDfODW55toTOK8g",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 32.29157314496115,
+      "content_chars": 2363,
+      "reasoning_chars": 22344,
+      "long_paragraphs": 21,
+      "unique_long_paragraphs": 21,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007729056",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6336,
+        "total_tokens": 20991,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007729056,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0076032
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5637,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007729056,
+      "raw_sha256": "c59ef8e02a80973210f0358560886d41f037c5878484e8e0a8d0a913ecbcca57"
+    },
+    {
+      "call": 6,
+      "arm": "fireworks",
+      "request_id": "gen-1793455986-kkvpqjcAkxxBtUUXOlNc",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 34.580661601154134,
+      "content_chars": 1988,
+      "reasoning_chars": 18722,
+      "long_paragraphs": 29,
+      "unique_long_paragraphs": 28,
+      "max_exact_paragraph_occurrences": 2,
+      "usage": {
+        "cost": "0.006986256",
+        "prompt_tokens": 14655,
+        "completion_tokens": 5717,
+        "total_tokens": 20372,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.006986256,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0068604
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5104,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.006986256,
+      "raw_sha256": "5d6b2c0897baa2298333e773e3b81f17294268a117f1d89ca2eea7a2e2fe6b29"
+    }
+  ],
+  "quality_evaluated": false,
+  "direct_fireworks_tested": false
+}

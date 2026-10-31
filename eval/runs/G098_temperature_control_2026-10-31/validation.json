@@ -1,0 +1,109 @@
+{
+  "completed": 6,
+  "all_costs_known": true,
+  "total_provider_cost_usd": "0.045746580",
+  "only_request_difference": "temperature",
+  "prompt_sha256": "bc2ce6dc9671163ffd3ac63383ebf2d197c9886d95a93b6fc777c76cc349f4c1",
+  "by_temperature": {
+    "0": {
+      "calls": 3,
+      "answered": 3,
+      "empty_length": 0,
+      "reasoning_tokens": [
+        4994,
+        5995,
+        5637
+      ],
+      "median_seconds": 32.29157314496115,
+      "known_cost_usd": "0.027019812"
+    },
+    "0.2": {
+      "calls": 3,
+      "answered": 3,
+      "empty_length": 0,
+      "reasoning_tokens": [
+        3944,
+        4387,
+        5104
+      ],
+      "median_seconds": 30.26406462304294,
+      "known_cost_usd": "0.018726768"
+    }
+  },
+  "checks": [
+    {
+      "call": 1,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2690,
+      "seconds": 28.944138193968683,
+      "reasoning_tokens": 4994,
+      "max_exact_paragraph_occurrences": 1,
+      "cost_usd": "0.0113253",
+      "wire_raw_cost_verified": true
+    },
+    {
+      "call": 2,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 1827,
+      "seconds": 28.23507803492248,
+      "reasoning_tokens": 3944,
+      "max_exact_paragraph_occurrences": 1,
+      "cost_usd": "0.005518656",
+      "wire_raw_cost_verified": true
+    },
+    {
+      "call": 3,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 2448,
+      "seconds": 30.26406462304294,
+      "reasoning_tokens": 4387,
+      "max_exact_paragraph_occurrences": 1,
+      "cost_usd": "0.006221856",
+      "wire_raw_cost_verified": true
+    },
+    {
+      "call": 4,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 1787,
+      "seconds": 38.66004904406145,
+      "reasoning_tokens": 5995,
+      "max_exact_paragraph_occurrences": 1,
+      "cost_usd": "0.007965456",
+      "wire_raw_cost_verified": true
+    },
+    {
+      "call": 5,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2363,
+      "seconds": 32.29157314496115,
+      "reasoning_tokens": 5637,
+      "max_exact_paragraph_occurrences": 1,
+      "cost_usd": "0.007729056",
+      "wire_raw_cost_verified": true
+    },
+    {
+      "call": 6,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 1988,
+      "seconds": 34.580661601154134,
+      "reasoning_tokens": 5104,
+      "max_exact_paragraph_occurrences": 2,
+      "cost_usd": "0.006986256",
+      "wire_raw_cost_verified": true
+    }
+  ],
+  "conclusion": "Both temperatures returned 3/3 visible answers; no failure reproduced and no reliability advantage established",
+  "quality_judged": false,
+  "limitations": [
+    "Small sample",
+    "Cache state differs",
+    "Provider preflight status -2 / uptime5m80; server state uncontrolled",
+    "No new complete retrieval pipeline run"
+  ]
+}

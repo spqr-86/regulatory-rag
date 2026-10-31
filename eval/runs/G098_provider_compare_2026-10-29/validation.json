@@ -1,0 +1,57 @@
+{
+  "outcome": "stopped_on_unknown_cost_after_provider_overload",
+  "planned_calls": 6,
+  "attempted_calls": 4,
+  "completed_responses": 3,
+  "not_attempted_calls": [
+    5,
+    6
+  ],
+  "known_provider_cost_usd": "0.036621492",
+  "unresolved_cost_calls": [
+    4
+  ],
+  "held_reservation_usd": "0.05",
+  "known_plus_held_usd": "0.086621492",
+  "exact_total_cost_known": false,
+  "budget_ceiling_usd": "0.30",
+  "error_call_4": {
+    "code": 503,
+    "provider": "Fireworks",
+    "classification": "availability error, not a reasoning loop"
+  },
+  "checks": [
+    {
+      "call": 1,
+      "provider": "fireworks",
+      "finish": "length",
+      "exact_wire_and_raw_hash_valid": true,
+      "provider_cost_usd": "0.0237759",
+      "long_paragraphs": 205,
+      "unique_long_paragraphs": 67,
+      "max_exact_paragraph_occurrences": 32
+    },
+    {
+      "call": 2,
+      "provider": "together",
+      "finish": "stop",
+      "exact_wire_and_raw_hash_valid": true,
+      "provider_cost_usd": "0.0086811",
+      "long_paragraphs": 19,
+      "unique_long_paragraphs": 19,
+      "max_exact_paragraph_occurrences": 1
+    },
+    {
+      "call": 3,
+      "provider": "together",
+      "finish": "stop",
+      "exact_wire_and_raw_hash_valid": true,
+      "provider_cost_usd": "0.004164492",
+      "long_paragraphs": 14,
+      "unique_long_paragraphs": 14,
+      "max_exact_paragraph_occurrences": 1
+    }
+  ],
+  "quality_judged": false,
+  "direct_fireworks_tested": false
+}

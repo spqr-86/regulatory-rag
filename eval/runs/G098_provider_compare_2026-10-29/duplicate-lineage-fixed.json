@@ -1,0 +1,42 @@
+{
+  "expect_fixed": true,
+  "source_run": "eval/runs/generation_cap_probe2_2026-10-22",
+  "source_context_sha256": "d796fcd8af5267d6368d97ff7cd15eb0dbe13aff5cb06f7e715e11250f13430d",
+  "saved_source_parent_deduplicated": 34,
+  "bbox_anchor_chunks": [
+    95,
+    96,
+    94
+  ],
+  "duplicate_original_chunks": [
+    93,
+    97
+  ],
+  "stages": {
+    "retrieved": {},
+    "expanded_without_bm25_research": {
+      "93": 1,
+      "97": 1
+    },
+    "merged": {
+      "93": 1,
+      "97": 1
+    },
+    "after_parents": {
+      "93": 1,
+      "97": 1
+    }
+  },
+  "parent_entries": {
+    "93": {
+      "parent_id": "29н.pdf::item:18:25",
+      "preserves_child": false
+    },
+    "97": {
+      "parent_id": "29н.pdf::item:21:28",
+      "preserves_child": false
+    }
+  },
+  "isolated_replay_matches_entire_saved_context": false,
+  "limitation": "BM25 re-search disabled; no complete historical graph replay is claimed"
+}

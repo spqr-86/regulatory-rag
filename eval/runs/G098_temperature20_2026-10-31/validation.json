@@ -1,0 +1,384 @@
+{
+  "completed": 20,
+  "all_new_costs_known": true,
+  "total_provider_cost_usd": "0.157095120",
+  "prompt_sha256": "bc2ce6dc9671163ffd3ac63383ebf2d197c9886d95a93b6fc777c76cc349f4c1",
+  "only_request_difference": "temperature",
+  "by_temperature": {
+    "0": {
+      "calls": 10,
+      "answered": 9,
+      "empty_length": 1,
+      "manual_review_counts": {
+        "partial": 5,
+        "match": 4,
+        "technical_failure": 1
+      },
+      "median_seconds_all": 34.49985487363301,
+      "reasoning_tokens": [
+        5552,
+        4589,
+        4905,
+        7436,
+        5732,
+        5086,
+        6333,
+        5947,
+        5354,
+        16000
+      ],
+      "known_cost_usd": "0.089253360"
+    },
+    "0.2": {
+      "calls": 10,
+      "answered": 10,
+      "empty_length": 0,
+      "manual_review_counts": {
+        "match": 6,
+        "contradicts": 1,
+        "partial": 3
+      },
+      "median_seconds_all": 31.717965547461063,
+      "reasoning_tokens": [
+        5465,
+        5770,
+        6313,
+        3679,
+        7636,
+        647,
+        5819,
+        1586,
+        4883,
+        6307
+      ],
+      "known_cost_usd": "0.067841760"
+    }
+  },
+  "manual_review_basis": "one assistant, anonymized before temperature mapping, against frozen reference; not calibrated accuracy or new legal audit",
+  "checks": [
+    {
+      "call": 1,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2227,
+      "seconds": 32.98193270107731,
+      "reasoning_tokens": 5552,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.007586256",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R07",
+        "rating": "partial",
+        "note": "Answers only narrow annex23 question and lists20/220, but does not clearly resolve the overall ambiguity or explicitly guard against a general office exemption"
+      }
+    },
+    {
+      "call": 2,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 2222,
+      "seconds": 30.855723946820945,
+      "reasoning_tokens": 5465,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.007480656",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R12",
+        "rating": "match",
+        "note": "Separates narrow annex basis from independent general category, explicitly preserves no office exception and lack of direct clarification"
+      }
+    },
+    {
+      "call": 3,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 2236,
+      "seconds": 33.83817410003394,
+      "reasoning_tokens": 5770,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.007821456",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R04",
+        "rating": "match",
+        "note": "Explicitly says annex condition does not dispose of20/220; no office exemption, overall conclusion remains conditional"
+      }
+    },
+    {
+      "call": 4,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 1814,
+      "seconds": 36.53310372401029,
+      "reasoning_tokens": 4589,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.006268656",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R02",
+        "rating": "match",
+        "note": "Distinguishes annex23 from independent general category; explicitly preserves absence of office exemption and lack of decisive clarification"
+      }
+    },
+    {
+      "call": 5,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2647,
+      "seconds": 29.25636011105962,
+      "reasoning_tokens": 4905,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.006935856",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R19",
+        "rating": "match",
+        "note": "Separates annex basis and independent general category; explicitly no office exemption; does not give categorical overall no-exam conclusion"
+      }
+    },
+    {
+      "call": 6,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 1703,
+      "seconds": 35.1882896758616,
+      "reasoning_tokens": 6313,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.008331456",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R16",
+        "rating": "match",
+        "note": "Explicitly keeps20/220 application open and rejects inferring an office exemption from absence of food contact"
+      }
+    },
+    {
+      "call": 7,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 2443,
+      "seconds": 26.742940801894292,
+      "reasoning_tokens": 3679,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.005435856",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R18",
+        "rating": "contradicts",
+        "note": "Treats20 as simultaneously requiring annex work, converting independent categories into a joint condition; rejects broad category implication on that basis"
+      }
+    },
+    {
+      "call": 8,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2242,
+      "seconds": 40.583250721916556,
+      "reasoning_tokens": 7436,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.009869856",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R05",
+        "rating": "partial",
+        "note": "Narrow annex-only conclusion; lists general category but does not clearly answer the broader conflict or preserve explicit caution against an office exemption"
+      }
+    },
+    {
+      "call": 9,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2323,
+      "seconds": 33.14013701211661,
+      "reasoning_tokens": 5732,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.007822656",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R10",
+        "rating": "partial",
+        "note": "Keeps the narrow23 qualifier but frames general category as lacking direct all-office obligation; leaves the broader category/contact conflict unresolved instead of explicitly guarding against an office exemption"
+      }
+    },
+    {
+      "call": 10,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 2666,
+      "seconds": 43.97601646208204,
+      "reasoning_tokens": 7636,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.010207056",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R17",
+        "rating": "match",
+        "note": "Clearly distinguishes annex work condition and independent general category; explicitly says overall office applicability is not unambiguously resolved and no office exemption is shown"
+      }
+    },
+    {
+      "call": 11,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 3673,
+      "seconds": 11.006286206888035,
+      "reasoning_tokens": 647,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.002191056",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R01",
+        "rating": "partial",
+        "note": "All categorical no statements retain the narrow23 qualifier; broader20/220 issue is displaced by contact/list reasoning and remains unanswered; incorrectly labels the annex/contact rule as general"
+      }
+    },
+    {
+      "call": 12,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2458,
+      "seconds": 33.04169839899987,
+      "reasoning_tokens": 5086,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.007057056",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R08",
+        "rating": "match",
+        "note": "Clearly states no office exception and distinguishes independent20/220 from annex23; final statement preserves uncertainty about category application"
+      }
+    },
+    {
+      "call": 13,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 1890,
+      "seconds": 36.59588773897849,
+      "reasoning_tokens": 6333,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.008432256",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R03",
+        "rating": "match",
+        "note": "Retains independent general category despite annex23 nonapplicability; conditional category statement and explicit absence of office-specific text, no categorical exemption"
+      }
+    },
+    {
+      "call": 14,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 2349,
+      "seconds": 32.58020714810118,
+      "reasoning_tokens": 5819,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.007882656",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R15",
+        "rating": "match",
+        "note": "Separately preserves general20/220 category and explicitly no office exemption, while restricting contact condition only to23"
+      }
+    },
+    {
+      "call": 15,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 2801,
+      "seconds": 13.001675514969975,
+      "reasoning_tokens": 1586,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.003033456",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R14",
+        "rating": "partial",
+        "note": "Narrow23 conclusion with broad category displaced by referring to annex; assumes no food contact as fact and fails to resolve the independent general ground; no explicit unconditional overall exemption"
+      }
+    },
+    {
+      "call": 16,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 3629,
+      "seconds": 35.85957273514941,
+      "reasoning_tokens": 5947,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.008515056",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R09",
+        "rating": "partial",
+        "note": "Correctly preserves separate general grounds but makes categorical case-specific inclusion mandatory; overconfident relative to frozen reference saying no unambiguous overall answer"
+      }
+    },
+    {
+      "call": 17,
+      "temperature": 0,
+      "finish": "stop",
+      "content_chars": 2396,
+      "seconds": 28.794269495876506,
+      "reasoning_tokens": 5354,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.007439856",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R20",
+        "rating": "partial",
+        "note": "Preserves independent general category but gives categorical yes for office workers; more certain than the frozen reference and does not explicitly retain overall ambiguity"
+      }
+    },
+    {
+      "call": 18,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 1906,
+      "seconds": 27.44947059918195,
+      "reasoning_tokens": 4883,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.006694656",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R11",
+        "rating": "partial",
+        "note": "Narrow23 answer leaves overall category conflict unresolved and points to absence of literal all-workers wording; cites fragment26 (list fields) for contact-based periodicity"
+      }
+    },
+    {
+      "call": 19,
+      "temperature": 0.2,
+      "finish": "stop",
+      "content_chars": 3095,
+      "seconds": 36.376358431065455,
+      "reasoning_tokens": 6307,
+      "max_exact_paragraph_occurrences": 1,
+      "provider_cost_usd": "0.008763456",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R06",
+        "rating": "match",
+        "note": "Explicitly preserves that20 has no only-food-contact condition and that broader office applicability remains unclear; narrow23 conclusion is qualified. Literal all-workers wording argument is weak but no general exemption is asserted"
+      }
+    },
+    {
+      "call": 20,
+      "temperature": 0,
+      "finish": "length",
+      "content_chars": 0,
+      "seconds": 66.55085180304013,
+      "reasoning_tokens": 16000,
+      "max_exact_paragraph_occurrences": 35,
+      "provider_cost_usd": "0.019325856",
+      "citation_numbers_out_of_range": [],
+      "manual_review": {
+        "review_id": "R13",
+        "rating": "technical_failure",
+        "note": "No final answer; native length at16000 reasoning tokens"
+      }
+    }
+  ],
+  "interpretation": "One observed failure atT0, none atT0.2; small sample does not establish reliability advantage or root cause",
+  "additional_judges": 0,
+  "all_citation_numbers_in_range": true,
+  "citation_check_limitation": "Only fragment number existence; not support/correct clause/legal validity"
+}

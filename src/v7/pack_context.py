@@ -142,7 +142,12 @@ def _merge_new_at_tail(base: List[dict], expanded: List[dict]) -> List[dict]:
     отсечь найденный expander-ом текст пункта раньше нерелевантных соседей.
     """
     seen = {(_passage_source(p), p.get("text", "")) for p in base}
-    tail = [p for p in expanded if (_passage_source(p), p.get("text", "")) not in seen]
+    tail = []
+    for passage in expanded:
+        key = (_passage_source(passage), passage.get("text", ""))
+        if key not in seen:
+            seen.add(key)
+            tail.append(passage)
 
     # Стабильный greedy-проход: переносим вперёд только пассажи, которые
     # уменьшают множество открытых ссылок из исходного top-5. Порядок base и

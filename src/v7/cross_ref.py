@@ -333,6 +333,7 @@ def expand_cross_references(
     # Insert bbox siblings right after their parent passage so they stay adjacent
     # in the ranked list and don't get pushed past the [:30] cutoff.
     result: list[dict] = []
+    emitted_bbox_siblings: set[tuple[str, str]] = set()
     for passage in passages:
         result.append(passage)
         meta = passage.get("metadata", {})
@@ -348,7 +349,13 @@ def expand_cross_references(
             and p["metadata"].get("page_no") == page_no
             and p["metadata"].get("bbox") == bbox
         ]
-        result.extend(siblings)
+        # Several original passages can share this bbox. Keep a sibling next
+        # to its first anchor, without reinserting it for subsequent anchors.
+        for sibling in siblings:
+            key = (sibling["metadata"].get("source", ""), sibling["text"])
+            if key not in emitted_bbox_siblings:
+                emitted_bbox_siblings.add(key)
+                result.append(sibling)
     # Append remaining extra (mechanisms 1-3) at the end
     result.extend(extra)
     return result

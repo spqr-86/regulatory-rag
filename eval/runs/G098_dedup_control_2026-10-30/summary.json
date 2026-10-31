@@ -1,0 +1,133 @@
+{
+  "completed": 3,
+  "provider_cost_usd": 0.030768612,
+  "by_provider": {
+    "fireworks": {
+      "calls": 3,
+      "answered": 2,
+      "empty_length": 1,
+      "provider_cost_usd": 0.030768611999999997
+    }
+  },
+  "results": [
+    {
+      "call": 1,
+      "arm": "fireworks",
+      "request_id": "gen-1793350152-ndmLZ5TAn0wNKxEfNQpG",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 25.752441287972033,
+      "content_chars": 3204,
+      "reasoning_chars": 12419,
+      "long_paragraphs": 39,
+      "unique_long_paragraphs": 37,
+      "max_exact_paragraph_occurrences": 2,
+      "usage": {
+        "cost": "0.0093561",
+        "prompt_tokens": 14655,
+        "completion_tokens": 4133,
+        "total_tokens": 18788,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0093561,
+          "upstream_inference_prompt_cost": 0.0043965,
+          "upstream_inference_completions_cost": 0.0049596
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3174,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.0093561,
+      "raw_sha256": "2822591b81001deeeb4377306734a9a4a932cfe8c392aacb1d32ba9d295ce39a"
+    },
+    {
+      "call": 2,
+      "arm": "fireworks",
+      "request_id": "gen-1793350177-vG9TBxAPCFWdWWVwx8za",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 10.96943456097506,
+      "content_chars": 3454,
+      "reasoning_chars": 2601,
+      "long_paragraphs": 10,
+      "unique_long_paragraphs": 10,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.002086656",
+        "prompt_tokens": 14655,
+        "completion_tokens": 1634,
+        "total_tokens": 16289,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.002086656,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0019608
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 623,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.002086656,
+      "raw_sha256": "d033aa8386ca1b112b549148f033f12111972122bd392b1ad70a81f82f00f011"
+    },
+    {
+      "call": 3,
+      "arm": "fireworks",
+      "request_id": "gen-1793350188-T5Un2OLWY2HzizW1tXzw",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "length",
+      "elapsed_sec": 80.93156697798986,
+      "content_chars": 0,
+      "reasoning_chars": 67024,
+      "long_paragraphs": 182,
+      "unique_long_paragraphs": 59,
+      "max_exact_paragraph_occurrences": 11,
+      "usage": {
+        "cost": "0.019325856",
+        "prompt_tokens": 14655,
+        "completion_tokens": 16000,
+        "total_tokens": 30655,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.019325856,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 16000,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.019325856,
+      "raw_sha256": "ed077b2297198542018cb55e08326190d99350b9f1544b939dd63d6042823aba"
+    }
+  ],
+  "quality_evaluated": false,
+  "direct_fireworks_tested": false
+}
