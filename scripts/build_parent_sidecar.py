@@ -85,7 +85,7 @@ def build_sidecar(
     ) as con:
         for i, key, value in con.execute(
             "select id,key,coalesce(string_value,cast(int_value as text)) from embedding_metadata "
-            "where key in ('source','chunk_id','chroma:document','parent_section','article','part','heading_path','type','element_type','table_row_id') order by id"
+            "where key in ('source','chunk_id','chroma:document','parent_section','article','part','heading_path','type','element_type','table_row_id','parent_id') order by id"
         ):
             rows[i][key] = value
     for meta in rows.values():
@@ -130,26 +130,40 @@ def build_sidecar(
             n.id: StoredNorm(kind=n.kind, number=n.number, text=n.text) for n in norms
         }
         chunks.sort(key=lambda meta: int(meta["chunk_id"]))
-        inputs = []
-        for meta in chunks:
-            body = meta["chroma:document"]
-            heading = meta.get("parent_section", "")
-            if heading and body.startswith(heading):
-                body = body[len(heading) :].lstrip("\n ")
-            inputs.append(
-                AlignInput(
-                    body,
-                    meta.get("article", ""),
-                    meta.get("part", ""),
-                    meta.get("heading_path", ""),
+        norms_by_id = {n.id: n for n in norms}
+        has_born_parents = any(
+            meta.get("parent_id") in norms_by_id for meta in chunks
+        )
+        if has_born_parents:
+            entries[source] = {
+                str(meta["chunk_id"]): build_entry(
+                    meta, norms, norms_by_id[meta["parent_id"]], digest
                 )
-            )
-        aligned = align_document(inputs, norms, rollback=0, threshold=0.60)
-        entries[source] = {
-            str(meta["chunk_id"]): build_entry(meta, norms, alignment.parent, digest)
-            for meta, alignment in zip(chunks, aligned)
-            if alignment.parent is not None
-        }
+                for meta in chunks
+                if meta.get("element_type") != "table"
+                and meta.get("parent_id") in norms_by_id
+            }
+        else:
+            inputs = []
+            for meta in chunks:
+                body = meta["chroma:document"]
+                heading = meta.get("parent_section", "")
+                if heading and body.startswith(heading):
+                    body = body[len(heading) :].lstrip("\n ")
+                inputs.append(
+                    AlignInput(
+                        body,
+                        meta.get("article", ""),
+                        meta.get("part", ""),
+                        meta.get("heading_path", ""),
+                    )
+                )
+            aligned = align_document(inputs, norms, rollback=0, threshold=0.60)
+            entries[source] = {
+                str(meta["chunk_id"]): build_entry(meta, norms, alignment.parent, digest)
+                for meta, alignment in zip(chunks, aligned)
+                if alignment.parent is not None
+            }
         if (
             prepared is None
             and hashlib.sha256(path.read_bytes()).hexdigest() != source_hashes[source]

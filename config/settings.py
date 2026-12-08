@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     DEPARTMENT_RETRIEVAL_WORKERS: int = 4
     DEPARTMENT_RETRIEVAL_PENDING: int = 8
     CHUNK_SIZE: int = 1200
+    CHUNKER_MODE: Literal["hybrid", "structural_k2_v2"] = "hybrid"
     CACHE_DIR: str = "document_cache"
     CACHE_EXPIRE_DAYS: int = 7
     # UI reindex button rebuilds the whole index; off for public deployments (issue #32)
