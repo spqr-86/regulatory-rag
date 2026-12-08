@@ -131,9 +131,7 @@ def build_sidecar(
         }
         chunks.sort(key=lambda meta: int(meta["chunk_id"]))
         norms_by_id = {n.id: n for n in norms}
-        has_born_parents = any(
-            meta.get("parent_id") in norms_by_id for meta in chunks
-        )
+        has_born_parents = any(meta.get("parent_id") in norms_by_id for meta in chunks)
         if has_born_parents:
             entries[source] = {
                 str(meta["chunk_id"]): build_entry(
@@ -160,7 +158,9 @@ def build_sidecar(
                 )
             aligned = align_document(inputs, norms, rollback=0, threshold=0.60)
             entries[source] = {
-                str(meta["chunk_id"]): build_entry(meta, norms, alignment.parent, digest)
+                str(meta["chunk_id"]): build_entry(
+                    meta, norms, alignment.parent, digest
+                )
                 for meta, alignment in zip(chunks, aligned)
                 if alignment.parent is not None
             }

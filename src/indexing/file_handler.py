@@ -384,7 +384,7 @@ class DocumentProcessor:
     ):
         self.cache_dir = Path(settings.CACHE_DIR)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        self.chunker_mode = resolve_chunker_mode(chunker_mode)
+        self._chunker_mode = resolve_chunker_mode(chunker_mode)
 
         # Lazy Docling initialisation
         self._docling = DocumentConverter()
@@ -393,6 +393,15 @@ class DocumentProcessor:
         self._chunker = HybridChunker(
             max_tokens=CHUNKER_MAX_TOKENS, merge_peers=CHUNKER_MERGE_PEERS
         )
+
+    @property
+    def chunker_mode(self) -> str:
+        # Support instances created via __new__ in unit tests without __init__.
+        return resolve_chunker_mode(getattr(self, "_chunker_mode", None))
+
+    @chunker_mode.setter
+    def chunker_mode(self, value: Optional[str]) -> None:
+        self._chunker_mode = resolve_chunker_mode(value)
 
     # ---------- public methods ----------
 
@@ -542,9 +551,7 @@ class DocumentProcessor:
         stream.seek(0)
 
         if self.chunker_mode == "structural_k2_v2" and suffix in (".md", ".txt"):
-            paragraphs = paragraphs_from_text(
-                raw_bytes.decode("utf-8"), wrapped=False
-            )
+            paragraphs = paragraphs_from_text(raw_bytes.decode("utf-8"), wrapped=False)
             docs = build_structural_documents(source_name, paragraphs)
             annotate_article_parts(docs)
             return docs
@@ -747,7 +754,7 @@ class DocumentProcessor:
     ) -> List[Document]:
         if raw_bytes is not None and source.lower().endswith(".pdf"):
             filtered_paras, full_paras = extract_pdf_paragraphs(raw_bytes, doc)
-        elif raw_bytes is not None:
+        elif raw_bytes is not None and source.lower().endswith((".md", ".txt")):
             filtered_paras = paragraphs_from_text(
                 raw_bytes.decode("utf-8"), wrapped=False
             )

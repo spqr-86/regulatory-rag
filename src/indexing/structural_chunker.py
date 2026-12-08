@@ -106,9 +106,9 @@ def bounded_pieces(text: str, limit: int) -> list[str]:
 
 def clean_article_title(raw: str) -> str:
     """Extract clean article heading without '(в ред. ...)' or PDF-merged body text."""
-    s = re.split(
-        r"\s*\((?:в ред\.|введена|утратил[ао]? силу)", raw, maxsplit=1
-    )[0].strip()
+    s = re.split(r"\s*\((?:в ред\.|введена|утратил[ао]? силу)", raw, maxsplit=1)[
+        0
+    ].strip()
     for m in re.finditer(r"(?<=.{12})\s+([А-ЯЁ](?:[а-яё]{2,}|\s+[а-яё]{2,}))", s):
         first_word = m.group(1).split()[0]
         if first_word not in _PROPER_TITLE_WORDS:
@@ -135,9 +135,7 @@ def _norm_prefix(
     address = (
         f"ст. {number}"
         if kind == "article"
-        else f"п. {number}"
-        if kind == "item"
-        else "вводная"
+        else f"п. {number}" if kind == "item" else "вводная"
     )
     short_title = compact(title, DEFAULT_TITLE_MAX_CHARS)
     return f"{short_title} › {address}" if short_title else address
@@ -337,7 +335,9 @@ def build_k2_children(
     return result
 
 
-def _table_bboxes_by_page(doc: Any) -> dict[int, list[tuple[float, float, float, float]]]:
+def _table_bboxes_by_page(
+    doc: Any,
+) -> dict[int, list[tuple[float, float, float, float]]]:
     """Extract Docling table bounding boxes in top-left PDF coordinates, keyed by 1-based page."""
     boxes: dict[int, list[tuple[float, float, float, float]]] = {}
     tables = getattr(doc, "tables", None) or []

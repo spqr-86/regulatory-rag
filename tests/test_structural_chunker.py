@@ -93,9 +93,7 @@ def test_k2_maps_filtered_units_to_full_parent_ids():
         "1. Первый пункт документа.",
         "3. Третий пункт документа.",
     ]
-    children = build_k2_children(
-        "doc.pdf", "doc.pdf", filtered, full_paragraphs=full
-    )
+    children = build_k2_children("doc.pdf", "doc.pdf", filtered, full_paragraphs=full)
     assert [c.parent_id for c in children] == [
         "doc.pdf::item:1:0",
         "doc.pdf::item:3:2",
@@ -220,3 +218,8 @@ def test_build_sidecar_fast_path_and_legacy_fallback(tmp_path):
     )
     sidecar_legacy = build_sidecar(snap_legacy, source_docs)
     assert sidecar_legacy.entries["doc.md"]["0"].parent_id == "doc.md::item:2:1"
+
+
+def test_document_processor_new_without_init_resolves_chunker_mode() -> None:
+    processor = DocumentProcessor.__new__(DocumentProcessor)
+    assert processor.chunker_mode == "hybrid"
