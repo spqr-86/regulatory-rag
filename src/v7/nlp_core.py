@@ -159,16 +159,36 @@ def compute_doc_diversity(passages: List[dict]) -> tuple[int, float]:
 # ─── BM25 ─────────────────────────────────────────────────────────────────
 
 
+_NUMERAL_TO_DIGIT: dict[str, str] = {
+    "один": "1",
+    "два": "2",
+    "три": "3",
+    "четыре": "4",
+    "пять": "5",
+    "шесть": "6",
+    "семь": "7",
+    "восемь": "8",
+    "девять": "9",
+    "десять": "10",
+}
+_ALPHANUMERIC_REF_RE = re.compile(r"^(\d+)[а-яёa-z]{1,2}$")
+
+
 def _lemmatize_for_bm25(text: str) -> List[str]:
     """Tokenise and lemmatise for BM25 index and queries."""
     tokens = []
     for token in razdel_tokenize(text):
         word = token.text.lower()
-        if len(word) < 2 or not re.match(r"[а-яёa-z0-9]", word):
+        if (len(word) < 2 and not word.isdigit()) or not re.match(
+            r"[а-яёa-z0-9]", word
+        ):
             continue
         parsed = _parse_word(word)
         lemma = parsed[0].normal_form if parsed else word
+        lemma = _NUMERAL_TO_DIGIT.get(lemma, lemma)
         tokens.append(lemma)
+        if m := _ALPHANUMERIC_REF_RE.match(word):
+            tokens.append(m.group(1))
     return tokens
 
 

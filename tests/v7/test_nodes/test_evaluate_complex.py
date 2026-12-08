@@ -190,3 +190,22 @@ def test_refs_best_effort_on_the_last_candidate():
 def test_route_after_decision_reads_the_decision():
     assert route_after_decision({"route_decision": "generate"}) == "generate"
     assert route_after_decision({}) == "abstain"
+
+
+def test_admissible_prefers_merged_over_last_attempt_despite_rerank_score():
+    p10 = {**_p(10, "медосмотр водителей по пункту 15", score=0.55), "score": 0.55}
+    p20_simple = {**_p(20, "медосмотр водителей обязателен", score=0.54), "score": 0.54}
+    p20_complex = {
+        **_p(20, "медосмотр водителей обязателен", score=0.99),
+        "score": 0.99,
+    }
+    p21_complex = {
+        **_p(21, "медосмотр водителей по пункту 15", score=0.80),
+        "score": 0.80,
+    }
+    snap = _snapshot([p10, p20_simple])
+    out = evaluate_complex(_state([p20_complex, p21_complex], snapshot=snap))
+
+    assert out["route_decision"] == "generate"
+    assert out["route_reason"] == "refs_best_effort"
+    assert [p["chunk_id"] for p in out["final_context"]][0] == 10

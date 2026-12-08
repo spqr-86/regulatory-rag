@@ -220,10 +220,15 @@ def evaluate_complex(state: RAGState, *, dependencies=None) -> RAGState:
 
     # Strict acceptance has priority across the entire queue. Only after it
     # fails choose the strongest admissible context, with stable queue ties.
+    # Merged combines simple anchors and reranked complex hits; prefer it over
+    # single-source candidates at equal unmet obligations because simple vector
+    # scores and complex rerank scores are not comparable.
     if admissible:
         cand, packed, verdict = max(
             admissible,
             key=lambda item: (
+                -len(item[2]["obligations_unmet"]),
+                item[0]["origin"] == "merged",
                 item[2]["top_score"],
                 len(item[1]["final_context"]),
             ),
