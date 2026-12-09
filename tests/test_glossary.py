@@ -92,6 +92,12 @@ class TestExpandQuery(unittest.TestCase):
         q = "Из скольких человек должна состоять комиссия по проверке знаний?"
         self.assertEqual(expand_query_with_glossary(q), q)
 
+    def test_expand_query_real_glossary_46v(self):
+        """Short ref '46в' bridges to the official 2464 term."""
+        q = "Надо ли пройти обучение по программе (46в)?"
+        result = expand_query_with_glossary(q)
+        self.assertIn("подпункт в пункта 46", result)
+
 
 if __name__ == "__main__":
     unittest.main()
