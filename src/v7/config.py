@@ -103,6 +103,11 @@ class V7Config(BaseSettings):
     # ── Domain Gate ───────────────────────────────────────────────────────
     DOMAIN_GATE_THRESHOLD: float = 0.0  # cosine similarity floor; 0.0 = disabled
 
+    # ── Tabular Catalog Retrieval ─────────────────────────────────────────
+    # Hard per-query quota for passages fetched from the separate catalogs
+    # collection (config/catalog_docs.yaml) so tabular entries never crowd core NПА.
+    CATALOG_TOP_K: int = 4
+
     # ── Monitoring (module 05) ────────────────────────────────────────────
     # Off → the runner calls the graph and writes nothing at all (issue #17).
     TELEMETRY_ENABLED: bool = True

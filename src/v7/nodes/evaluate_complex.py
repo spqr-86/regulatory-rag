@@ -40,8 +40,15 @@ def _merged_passages(state: RAGState, plan: RetrievalPlan) -> List[dict]:
     empty: the anchors alone would only repeat the packed fallback snapshot.
     """
     snapshot = state.get("fallback_snapshot") or {}
-    anchors = list(snapshot.get("passages") or [])[: v7_config.SIMPLE_TOP_K]
+    snap_passages = list(snapshot.get("passages") or [])
+    anchors = snap_passages[: v7_config.SIMPLE_TOP_K]
     seen = {passage_identity(p) for p in anchors}
+    for p in snap_passages[v7_config.SIMPLE_TOP_K :]:
+        if (p.get("metadata") or {}).get("corpus_role") == "catalog":
+            pid = passage_identity(p)
+            if pid not in seen:
+                anchors.append(p)
+                seen.add(pid)
     complex_attempts = [
         a for a in state.get("retrieval_attempts") or [] if a.get("stage") == "complex"
     ]

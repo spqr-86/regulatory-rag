@@ -195,3 +195,26 @@ class TestGetCorpusCentroid:
         """When centroid is unavailable (empty corpus), gate always passes."""
         with patch("src.v7.domain_gate.get_corpus_centroid", return_value=None):
             assert is_in_domain([0.0, 1.0, 0.0], threshold=0.9) is True
+
+    @pytest.mark.unit
+    def test_large_document_does_not_drown_small_document(self):
+        """Regression: 100 chunks in doc A must not push doc B query below threshold."""
+        from src.v7.domain_gate import get_corpus_centroid
+
+        emb_a = [[1.0, 0.0, 0.0]] * 100
+        emb_b = [[0.0, 1.0, 0.0]]
+        metas = [{"source": "doc_a.md"}] * 100 + [{"source": "doc_b.md"}]
+        mock_collection = MagicMock()
+        mock_collection.get.return_value = {
+            "embeddings": emb_a + emb_b,
+            "metadatas": metas,
+        }
+        mock_vs = MagicMock()
+        mock_vs._collection = mock_collection
+
+        with patch("src.v7.domain_gate.load_vector_store", return_value=mock_vs):
+            get_corpus_centroid.cache_clear()
+            result = is_in_domain([0.0, 1.0, 0.0], threshold=0.32)
+            get_corpus_centroid.cache_clear()
+
+        assert result is True

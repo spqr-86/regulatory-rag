@@ -17,7 +17,7 @@ import time
 
 import structlog
 
-from src.v7.nlp_core import bm25_search
+from src.v7.nlp_core import bm25_search, extract_keywords
 from src.v7.scope_filter import matches_filter
 
 logger = structlog.get_logger()
@@ -25,10 +25,24 @@ logger = structlog.get_logger()
 # Patterns for Russian references to clauses/articles in regulations.
 # Each pattern yields (kind, captured_value).
 _REF_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("clause", re.compile(r"(?:пункт\w*|пп\.?)\s+(\d+)", re.IGNORECASE)),
-    ("article", re.compile(r"стать\w+\s+(\d+)", re.IGNORECASE)),
+    ("clause", re.compile(r"(?:пункт\w*|пп\.?)\s+(\d+(?:\.\d+)?)", re.IGNORECASE)),
+    ("article", re.compile(r"стать\w+\s+(\d+(?:\.\d+)?)", re.IGNORECASE)),
     ("subpara", re.compile(r'(?:подпункт\w*|пп\.?)\s+[«"]([а-яё])[»"]', re.IGNORECASE)),
 ]
+
+# Cross-document reference from subordinate orders (223н, 2464, 766н, 342н, ...) to ТК РФ.
+_TK_SOURCE = "тк рф.pdf"
+_TK_ARTICLE_REF_RE = re.compile(
+    r"(?:стать\w+|\bст\.?)\s+(\d+(?:\.\d+)?)", re.IGNORECASE
+)
+_TK_EXPLICIT_RE = re.compile(r"\b(?:трудов\w+\s+кодекс\w*|тк\s*рф)\b", re.IGNORECASE)
+_BARE_CODE_RE = re.compile(r"\bкодекс\w*\b", re.IGNORECASE)
+_NON_TK_CODE_RE = re.compile(
+    r"\b(?:настоящ\w*|уголовн\w*|гражданск\w*|налогов\w*|семейн\w*|жилищн\w*"
+    r"|земельн\w*|градостроительн\w*|бюджетн\w*|воздушн\w*|водн\w*|лесн\w*"
+    r"|административн\w*|ук\s*рф|гк\s*рф|нк\s*рф|коап)\b",
+    re.IGNORECASE,
+)
 
 # A clause/article number followed within a few words by the name of another
 # act ("статьи 213 Трудового кодекса", "пунктом 3 Федерального закона") points
@@ -48,6 +62,8 @@ _SUBPARA_RE = re.compile(r"^\s*(\d+)\.\s+[а-яё]\)", re.IGNORECASE)
 # Caps on how many chunks each mechanism may add.
 _CAP_MECH1_PER_PASSAGE = 5
 _CAP_MECH1_TOTAL = 15
+_CAP_TK_PER_ARTICLE = 3
+_CAP_TK_TOTAL = 6
 _CAP_MECH3_TOTAL = 10
 _CAP_MECH4_TOTAL = 10
 
@@ -58,6 +74,32 @@ def _names_other_act(text: str, pos: int) -> bool:
     tail = " ".join(tail.split()[:_REF_TAIL_WORDS])
     m = _OTHER_ACT_RE.search(tail)
     return bool(m) and not m.group(1)
+
+
+def _extract_tk_refs(text: str, source: str = "") -> list[str]:
+    """Extract ТК РФ article numbers referenced from non-ТК regulatory acts.
+
+    Matches explicit "Трудового кодекса" / "ТК РФ" and bare "Кодекса" (used in
+    labor-safety orders like 223н), while rejecting Criminal/Admin/Civil codes
+    and intra-ТК self-references ("настоящего Кодекса").
+    """
+    if (source or "").lower() == _TK_SOURCE:
+        return []
+    found: list[str] = []
+    seen: set[str] = set()
+    for m in _TK_ARTICLE_REF_RE.finditer(text):
+        tail = _REF_TAIL_RE.match(text, m.end()).group(0)
+        tail_words = " ".join(tail.split()[: _REF_TAIL_WORDS + 2])
+        is_tk = bool(_TK_EXPLICIT_RE.search(tail_words))
+        if not is_tk and _BARE_CODE_RE.search(tail_words):
+            if not _NON_TK_CODE_RE.search(tail_words):
+                is_tk = True
+        if is_tk:
+            art = m.group(1)
+            if art not in seen:
+                seen.add(art)
+                found.append(art)
+    return found
 
 
 def _extract_refs(text: str) -> list[tuple[str, str]]:
@@ -181,9 +223,17 @@ def expand_cross_references(
 
     t_start = time.perf_counter()
 
+    def _is_catalog(p: dict) -> bool:
+        return (p.get("metadata") or {}).get("corpus_role") in (
+            "catalog",
+            "catalog_summary",
+        )
+
+    core_passages = [p for p in passages if not _is_catalog(p)]
+
     # ── Mechanism 1: explicit refs in passage text ───────────────────────────
     mech1_total = 0
-    for passage in passages:
+    for passage in core_passages:
         if mech1_total >= _CAP_MECH1_TOTAL:
             break
         source = passage.get("metadata", {}).get("source", "")
@@ -219,12 +269,61 @@ def expand_cross_references(
     t_mech1 = time.perf_counter() - t_start
     logger.debug("cross_ref.mech1_added", count=mech1_total)
 
+    # ── Mechanism 1b: cross-document references from orders → ТК РФ ──────────
+    tk_total = 0
+    tk_articles_seen: set[str] = set()
+    query_lemmas = extract_keywords(query) if query else set()
+    for passage in core_passages:
+        if tk_total >= _CAP_TK_TOTAL:
+            break
+        source = passage.get("metadata", {}).get("source", "")
+        tk_arts = _extract_tk_refs(passage.get("text", ""), source=source)
+        if not tk_arts:
+            continue
+        tk_docs = _get_source_docs(_TK_SOURCE)
+        if not tk_docs:
+            continue
+        for art_num in tk_arts:
+            if tk_total >= _CAP_TK_TOTAL:
+                break
+            if art_num in tk_articles_seen:
+                continue
+            tk_articles_seen.add(art_num)
+            heading_re = re.compile(
+                rf"(?mi)^\s*Статья\s+{re.escape(art_num)}(?:\.|\s|$)"
+            )
+            matched_docs = [
+                doc
+                for doc in tk_docs
+                if (
+                    str((doc.metadata or {}).get("article", "")) == art_num
+                    or heading_re.search(doc.page_content or "")
+                )
+                and doc.page_content not in existing_texts
+            ]
+            if not matched_docs:
+                continue
+            if query_lemmas and len(matched_docs) > _CAP_TK_PER_ARTICLE:
+                matched_docs.sort(
+                    key=lambda d: len(
+                        query_lemmas & extract_keywords(d.page_content or "")
+                    ),
+                    reverse=True,
+                )
+            for doc in matched_docs[:_CAP_TK_PER_ARTICLE]:
+                if tk_total >= _CAP_TK_TOTAL:
+                    break
+                _add(doc)
+                tk_total += 1
+    if tk_total:
+        logger.debug("cross_ref.mech1b_tk_added", count=tk_total)
+
     # ── Mechanism 2: BM25 re-search within same sources ───────────────────────
     mech2_total = 0
     if query:
         try:
             unique_sources = {
-                p.get("metadata", {}).get("source", "") for p in passages
+                p.get("metadata", {}).get("source", "") for p in core_passages
             } - {""}
             bm25_results = lexical_search(query, filters=filters, top_k=30)
             for r in bm25_results:
@@ -258,7 +357,7 @@ def expand_cross_references(
     # sibling subparagraphs "N. б)", "N. в)" ... from the same source so the
     # full enumeration is available for generation.
     mech3_total = 0
-    for passage in list(passages):  # iterate original only
+    for passage in list(core_passages):  # iterate original non-catalog only
         if mech3_total >= _CAP_MECH3_TOTAL:
             break
         text = passage.get("text", "")
@@ -299,7 +398,7 @@ def expand_cross_references(
             bbox_extra.append(_passage_from_doc(doc, parent_score))
             mech4_total += 1
 
-    for passage in list(passages):  # iterate original only
+    for passage in list(core_passages):  # iterate original non-catalog only
         meta = passage.get("metadata", {})
         source = meta.get("source", "")
         page_no = meta.get("page_no")

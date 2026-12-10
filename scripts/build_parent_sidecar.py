@@ -85,10 +85,12 @@ def build_sidecar(
     ) as con:
         for i, key, value in con.execute(
             "select id,key,coalesce(string_value,cast(int_value as text)) from embedding_metadata "
-            "where key in ('source','chunk_id','chroma:document','parent_section','article','part','heading_path','type','element_type','table_row_id','parent_id') order by id"
+            "where key in ('source','chunk_id','chroma:document','parent_section','article','part','heading_path','type','element_type','table_row_id','parent_id','corpus_role') order by id"
         ):
             rows[i][key] = value
     for meta in rows.values():
+        if meta.get("corpus_role") in ("catalog", "catalog_summary"):
+            continue
         if all(k in meta for k in ("source", "chunk_id", "chroma:document")):
             grouped[meta["source"]].append(meta)
     entries, stored, source_hashes, findings = {}, {}, {}, {}

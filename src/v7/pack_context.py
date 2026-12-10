@@ -173,7 +173,13 @@ def _merge_new_at_tail(base: List[dict], expanded: List[dict]) -> List[dict]:
         resolve_in.append(passage)
         open_refs = chosen_open
 
-    return list(base) + prioritized + remaining
+    core_base = [
+        p for p in base if (p.get("metadata") or {}).get("corpus_role") != "catalog"
+    ]
+    catalog_base = [
+        p for p in base if (p.get("metadata") or {}).get("corpus_role") == "catalog"
+    ]
+    return core_base + prioritized + catalog_base + remaining
 
 
 def pack_context(

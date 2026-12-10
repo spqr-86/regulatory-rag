@@ -16,6 +16,12 @@ class EmbeddingIdentity(BaseModel):
     model: str = Field(min_length=1)
 
 
+class CatalogSnapshotInfo(BaseModel):
+    collection: str = Field(min_length=1)
+    chunk_count: int = Field(gt=0)
+    content_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class SnapshotReport(BaseModel):
     schema_version: Literal[2]
     status: Literal["validated"]
@@ -24,6 +30,7 @@ class SnapshotReport(BaseModel):
     chunk_count: int = Field(gt=0)
     content_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     embedding: EmbeddingIdentity
+    catalogs: CatalogSnapshotInfo | None = None
 
 
 def record_digest(text: str, metadata: dict) -> str:
@@ -53,10 +60,19 @@ def read_snapshot_report(
             raise ValueError(f"Snapshot is not ready: {path}")
         return None
     report = SnapshotReport.model_validate_json(report_path.read_text(encoding="utf-8"))
-    if (
-        Path(report.snapshot_path).resolve() != root.resolve()
-        or report.collection != collection
-    ):
+    if Path(report.snapshot_path).resolve() != root.resolve():
+        raise ValueError("Snapshot path or collection differs from readiness report")
+    if report.collection == collection:
+        target_report = report
+    elif report.catalogs is not None and report.catalogs.collection == collection:
+        target_report = report.model_copy(
+            update={
+                "collection": report.catalogs.collection,
+                "chunk_count": report.catalogs.chunk_count,
+                "content_digest": report.catalogs.content_digest,
+            }
+        )
+    else:
         raise ValueError("Snapshot path or collection differs from readiness report")
     model = getattr(embeddings, "model", None)
     if not isinstance(model, str):
@@ -65,7 +81,7 @@ def read_snapshot_report(
         report.embedding.model
     ):
         raise ValueError("Embedding model differs from readiness report")
-    return report
+    return target_report
 
 
 def validate_stored_snapshot(store, report: SnapshotReport) -> None:

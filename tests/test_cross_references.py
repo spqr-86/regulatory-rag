@@ -365,3 +365,104 @@ def test_article_ref_phrase_match():
         bare_number.page_content not in added_texts
     ), "bare '5' must not match статьи 5"
     assert phrase_match.page_content in added_texts, "'статьёй 5' phrase must match"
+
+
+@pytest.mark.unit
+def test_extract_tk_refs_recognizes_tk_and_rejects_other_codes():
+    from src.v7.cross_ref import _extract_tk_refs
+
+    assert _extract_tk_refs(
+        "в соответствии с частью шестой статьи 229.2 Кодекса", source="223н.pdf"
+    ) == ["229.2"]
+    assert _extract_tk_refs(
+        "предусмотренных статьей 220 Трудового кодекса Российской Федерации",
+        source="342н.md",
+    ) == ["220"]
+    assert _extract_tk_refs("по ст. 228.1 ТК РФ", source="223н.pdf") == ["228.1"]
+    # Must NOT treat Criminal / Admin / Civil code or self-references as TK РФ
+    assert (
+        _extract_tk_refs(
+            "ответственность по статье 143 Уголовного кодекса РФ", source="223н.pdf"
+        )
+        == []
+    )
+    assert (
+        _extract_tk_refs(
+            "по статье 5.27.1 Кодекса Российской Федерации об административных правонарушениях",
+            source="223н.pdf",
+        )
+        == []
+    )
+    assert (
+        _extract_tk_refs("согласно статье 229 настоящего Кодекса", source="тк рф.pdf")
+        == []
+    )
+
+
+@pytest.mark.unit
+def test_cross_doc_tk_ref_fetches_query_relevant_chunks_from_tk_rf():
+    from src.v7.cross_ref import expand_cross_references
+
+    passage = _passage(
+        "оформление как несчастного случая, не связанного с производством, "
+        "в соответствии с частью шестой статьи 229.2 Кодекса",
+        source="223н.pdf",
+    )
+    tk_docs = [
+        Document(
+            page_content="Статья 229.2. Фотографирование и видеосъемка места происшествия.",
+            metadata={"source": "тк рф.pdf", "article": "229.2", "chunk_id": 1403},
+        ),
+        Document(
+            page_content="Статья 229.2. Предоставление транспорта и служебного помещения.",
+            metadata={"source": "тк рф.pdf", "article": "229.2", "chunk_id": 1404},
+        ),
+        Document(
+            page_content="Статья 229.2. Расследуются в установленном порядке и по решению комиссии "
+            "могут квалифицироваться как несчастные случаи, не связанные с производством.",
+            metadata={"source": "тк рф.pdf", "article": "229.2", "chunk_id": 1412},
+        ),
+        Document(
+            page_content="Статья 229.2. Медицинское заключение о характере повреждений здоровья.",
+            metadata={"source": "тк рф.pdf", "article": "229.2", "chunk_id": 1406},
+        ),
+        Document(
+            page_content="Статья 230. Оформление материалов расследования.",
+            metadata={"source": "тк рф.pdf", "article": "230", "chunk_id": 1420},
+        ),
+    ]
+
+    def _get_by_filter(where, limit=500):
+        if where.get("source") == "тк рф.pdf":
+            return tk_docs
+        return []
+
+    backend = MagicMock()
+    backend.get_by_filter.side_effect = _get_by_filter
+
+    result = expand_cross_references(
+        [passage],
+        backend,
+        query="несчастный случай не связан с производством медицинское заключение комиссия",
+        bm25_fn=lambda *a, **k: [],
+    )
+    added = [p for p in result if p.get("cross_ref")]
+    added_ids = [p.get("chunk_id") for p in added]
+    assert 1412 in added_ids
+    assert 1406 in added_ids
+    assert 1420 not in added_ids
+    assert all(p["metadata"]["source"] == "тк рф.pdf" for p in added)
+
+
+@pytest.mark.unit
+def test_dotted_clause_ref_matches_4_2():
+    from src.v7.cross_ref import _extract_refs, _ref_matches_doc
+
+    refs = _extract_refs("в порядке, указанном в пункте 4.2 настоящих Правил")
+    assert ("clause", "4.2") in refs
+    assert _ref_matches_doc(
+        "clause", "4.2", "4.2. Гражданин может быть временно признан непригодным.", True
+    )
+    assert not _ref_matches_doc(
+        "clause", "4.2", "4.1. В случае выявления признаков.", True
+    )

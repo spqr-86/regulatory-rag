@@ -30,10 +30,11 @@ from src.infra.parsers import (
 )  # noqa: F401  # used by other make_*_fn
 from src.infra.prompt_manager import PromptManager
 from src.v7 import pack_context as pack_context_mod
+from src.v7.catalog_router import match_catalog_sources
 from src.v7.config import v7_config
 from src.v7.context_format import format_generation_context
 from src.v7.cross_ref import expand_cross_references
-from src.v7.nlp_core import BM25Index, init_bm25_index
+from src.v7.nlp_core import BM25Index, init_bm25_index, rrf_merge
 from src.v7.nodes import generate_answer as generate_answer_mod
 from src.v7.nodes import rag_complex as rag_complex_mod
 from src.v7.nodes import rag_simple as rag_simple_mod
@@ -499,12 +500,102 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
 
 
 _DEFAULT_RERANK = object()
+_AUTO_CATALOG = object()
+
+
+def _auto_load_catalog_backend(vector_store):
+    """Load the sibling ``catalogs`` Chroma collection if present in the same snapshot."""
+    import os
+
+    from src.backends.chroma_backend import ChromaBackend
+    from src.indexing.vector_store import load_optional_catalog_store
+
+    if not isinstance(vector_store, ChromaBackend):
+        return None
+    persist_dir = getattr(vector_store, "_persist_path", None)
+    if not isinstance(persist_dir, str) or not os.path.isdir(persist_dir):
+        return None
+    raw_vs = getattr(vector_store, "_vs", None)
+    embeddings = getattr(raw_vs, "_embedding_function", None)
+    cat_vs = load_optional_catalog_store(path=persist_dir, embeddings=embeddings)
+    if cat_vs is None:
+        return None
+    return ChromaBackend(store=cat_vs)
+
+
+def make_catalog_search_fn(
+    catalog_store,
+    catalog_bm25: BM25Index | None = None,
+) -> Callable[..., List[dict]]:
+    """Build a bounded hybrid retriever (vector + BM25 → RRF) over the catalogs store.
+
+    Only executes when ``match_catalog_sources`` detects catalog intent in the query,
+    preserving zero overhead and zero crowding on ordinary normative questions.
+    """
+    vec_fn = make_vector_search_fn(catalog_store)
+    if catalog_bm25 is None:
+        if isinstance(catalog_store, VectorStoreBackend):
+            corpus = list(catalog_store.iter_all_documents())
+        else:
+            data = catalog_store.get(include=["metadatas", "documents"])
+            corpus = [
+                {"text": text, "metadata": meta or {}}
+                for text, meta in zip(data["documents"], data["metadatas"])
+            ]
+        catalog_bm25 = BM25Index(corpus) if corpus else None
+    lex_fn = catalog_bm25.search if catalog_bm25 is not None else empty_search
+
+    def _catalog_search(
+        query: str,
+        active_query: str | None = None,
+        filters: dict | None = None,
+        top_k: int | None = None,
+    ) -> List[dict]:
+        matched = match_catalog_sources(query)
+        if active_query and active_query != query:
+            for src in match_catalog_sources(active_query):
+                if src not in matched:
+                    matched.append(src)
+        if not matched:
+            return []
+
+        limit = top_k if top_k is not None else v7_config.CATALOG_TOP_K
+        if limit <= 0:
+            return []
+
+        cat_filters = dict(filters or {})
+        cat_filters["source"] = matched[0] if len(matched) == 1 else {"$in": matched}
+        fetch_k = max(limit * 3, 12)
+        search_q = query or active_query or ""
+        v_res = vec_fn(query=search_q, filters=cat_filters, top_k=fetch_k)
+        b_res = lex_fn(query=search_q, filters=cat_filters, top_k=fetch_k)
+        merged = rrf_merge(v_res, b_res, top_k=limit)
+        if not merged:
+            merged = sorted(v_res, key=lambda x: x.get("score", 0.0), reverse=True)[
+                :limit
+            ]
+
+        out: List[dict] = []
+        for p in merged[:limit]:
+            meta = dict(p.get("metadata") or {})
+            meta["corpus_role"] = "catalog"
+            out.append({**p, "metadata": meta, "catalog": True})
+        logger.info(
+            "catalog_search.matched",
+            sources=matched,
+            returned=len(out),
+        )
+        return out
+
+    return _catalog_search
 
 
 def build_v7_runtime(
     vector_store,
     *,
     bm25_index: BM25Index | None = None,
+    catalog_store=_AUTO_CATALOG,
+    catalog_bm25: BM25Index | None = None,
     rerank=_DEFAULT_RERANK,
     expand=None,
     visual_proof=None,
@@ -549,9 +640,21 @@ def build_v7_runtime(
                 bm25_fn=lexical,
             )
 
+    resolved_catalog = (
+        _auto_load_catalog_backend(vector_store)
+        if catalog_store is _AUTO_CATALOG
+        else catalog_store
+    )
+    catalog_search = (
+        make_catalog_search_fn(resolved_catalog, catalog_bm25=catalog_bm25)
+        if resolved_catalog is not None
+        else None
+    )
+
     return V7Runtime(
         vector_search=make_vector_search_fn(vector_store),
         bm25_search=lexical,
+        catalog_search=catalog_search,
         section_fetch=make_section_fetch_fn(vector_store),
         crossref_expander=crossref,
         rerank=rerank,
@@ -639,6 +742,13 @@ def init_v7_pipeline(vector_store, llm_provider: str | None = "gemini") -> V7Run
         search_fn = make_vector_search_fn(vector_store)
         rag_simple_mod.set_vector_search(search_fn)
         rag_complex_mod.set_vector_search(search_fn)
+
+        resolved_catalog = _auto_load_catalog_backend(vector_store)
+        rag_simple_mod.set_catalog_search(
+            make_catalog_search_fn(resolved_catalog)
+            if resolved_catalog is not None
+            else None
+        )
 
         # Build BM25 corpus. VectorStoreBackend exposes iter_all_documents();
         # legacy raw Chroma exposes .get() — kept for backward compat.

@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # Vector store
     CHROMA_DB_PATH: str = "./chroma_db"
     CHROMA_COLLECTION_NAME: str = "documents"
+    CHROMA_CATALOG_COLLECTION_NAME: str = "catalogs"
+    CATALOG_DOCS_CONFIG_PATH: str = ""
     # Generic normative search keeps its own store even when the root UI is
     # launched with CHROMA_DB_PATH pointed at the Department V2 collection.
     GENERIC_CHROMA_DB_PATH: str = "./chroma_db"

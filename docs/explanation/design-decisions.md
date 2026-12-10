@@ -47,14 +47,23 @@ explainable from logged scores. See [triage.md](./triage.md).
 **Options.** (a) Always answer with best-effort retrieval. (b) Refuse when retrieval
 confidence is low, and filter clearly out-of-domain queries before retrieving at all.
 
-**Choice.** Explicit `abstain` node on gate failure, plus a **domain gate** (cosine of the
-query embedding to the corpus centroid) inside `intent_gate` that drops OOS queries before
-retrieval.
+**Choice.** Explicit `abstain` node on gate failure, plus a **domain gate** (per-document
+centroids and max cosine similarity of the query embedding across documents,
+`src/v7/domain_gate.py`) inside `intent_gate` that drops OOS queries before retrieval.
 
 **Why.** For compliance, a wrong confident answer is worse than "I don't have this." The
 domain gate also saves a retrieval+generation round-trip on junk.
 
-**Evidence.** OOS rejection rate **1.00** (`benchmarks/eval_v7_2026-05-30_chunkid.jsonl`).
+**Update (2026-12-09 — corpus skew / centroid drift):** Originally `domain_gate` used a
+single unweighted mean over all corpus chunks. Adding `767н.md` (15,638 tabular chunks, 53%
+of the 29,483-chunk corpus) pulled that global centroid toward PPE tables and caused short
+training questions (`G044`: *«Плановое обучение по программам А и Б проводится ежегодно?»*,
+sim `0.1836 < 0.25`) to fail the gate. Grouping embeddings by `source` into 26 L2-normalized
+document centroids and taking `max` cosine similarity cleanly separates OOS (`G041` weather
+`0.2766`) from the lowest in-domain query (`G044` `0.3723`) at threshold `0.32`.
+
+**Evidence.** OOS rejection rate **1.00** (`benchmarks/eval_v7_2026-05-30_chunkid.jsonl`;
+confirmed 7/7 OOS on `verified-82` 2026-12-09 with `G044` passing at `0.3723 >= 0.32`).
 Paired with decision §7 (generation-side reliability).
 
 ---

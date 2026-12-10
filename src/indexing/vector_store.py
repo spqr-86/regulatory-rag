@@ -73,17 +73,29 @@ def _batches_by_tokens(
         yield batch
 
 
-def _create_chroma_instance(embeddings, *, path: str | None = None) -> Chroma:
+def _create_chroma_instance(
+    embeddings,
+    *,
+    path: str | None = None,
+    collection_name: str | None = None,
+) -> Chroma:
     """Create a Chroma instance with standard settings."""
     return Chroma(
-        collection_name=settings.CHROMA_COLLECTION_NAME,
+        collection_name=collection_name or settings.CHROMA_COLLECTION_NAME,
         embedding_function=embeddings,
         persist_directory=path if path is not None else settings.CHROMA_DB_PATH,
     )
 
 
-def create_vector_store(chunks: List[Document], *, path: str | None = None) -> Chroma:
-    logger.info("Creating new vector database...")
+def create_vector_store(
+    chunks: List[Document],
+    *,
+    path: str | None = None,
+    collection_name: str | None = None,
+) -> Chroma:
+    logger.info(
+        f"Creating new vector database (collection={collection_name or settings.CHROMA_COLLECTION_NAME})..."
+    )
     target = path if path is not None else settings.CHROMA_DB_PATH
     os.makedirs(target, exist_ok=True)
 
@@ -93,7 +105,9 @@ def create_vector_store(chunks: List[Document], *, path: str | None = None) -> C
         "AzureOpenAIEmbeddings",
     }
 
-    vector_store = _create_chroma_instance(embeddings, path=target)
+    vector_store = _create_chroma_instance(
+        embeddings, path=target, collection_name=collection_name
+    )
 
     total, done = len(chunks), 0
     for batch in _batches_by_tokens(
@@ -146,3 +160,35 @@ def load_bound_vector_store(*, path: str, collection: str, embeddings) -> Chroma
         )
     logger.info(f"Chroma DB loaded: {count} documents")
     return vs
+
+
+def load_optional_catalog_store(
+    *,
+    path: str | None = None,
+    collection: str | None = None,
+    embeddings=None,
+) -> Chroma | None:
+    """Load the optional catalogs collection from the active snapshot, if present.
+
+    Returns None when the snapshot has no catalogs collection (e.g. older snapshots
+    built before two-collection indexing). When snapshot-report.json declares a
+    catalogs section, validation errors propagate strictly.
+    """
+    target = path or settings.CHROMA_DB_PATH
+    coll = collection or settings.CHROMA_CATALOG_COLLECTION_NAME
+    if not target or not os.path.isdir(target):
+        return None
+    report_path = os.path.join(target, "snapshot-report.json")
+    if os.path.isfile(report_path):
+        with open(report_path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+        if not raw.get("catalogs"):
+            return None
+        emb = embeddings if embeddings is not None else get_embedding_model()
+        return load_bound_vector_store(path=target, collection=coll, embeddings=emb)
+    # Legacy store without snapshot-report.json: try loading if collection exists.
+    try:
+        emb = embeddings if embeddings is not None else get_embedding_model()
+        return load_bound_vector_store(path=target, collection=coll, embeddings=emb)
+    except Exception:
+        return None

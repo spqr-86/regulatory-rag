@@ -26,6 +26,7 @@ def _default_vector_search(**kwargs) -> List[dict]:
 
 _vector_search: Callable[..., List[dict]] = _default_vector_search
 _expand_fn: Optional[Callable] = None
+_catalog_search: Optional[Callable] = None
 
 
 def set_vector_search(fn: Callable[..., List[dict]]) -> None:
@@ -40,6 +41,12 @@ def set_expand_fn(fn: Optional[Callable]) -> None:
     _expand_fn = fn
 
 
+def set_catalog_search(fn: Optional[Callable]) -> None:
+    """Inject optional catalog search callback for tabular reference collections."""
+    global _catalog_search
+    _catalog_search = fn
+
+
 # ─── Node ─────────────────────────────────────────────────────────────────
 
 
@@ -52,6 +59,9 @@ def rag_simple(state: RAGState, *, dependencies=None) -> RAGState:
         dependencies.bm25_search if dependencies is not None else bm25_search
     )
     expand_fn = dependencies.expand if dependencies is not None else _expand_fn
+    catalog_search = (
+        dependencies.catalog_search if dependencies is not None else _catalog_search
+    )
     plan = state["plan"]
     rid = state["retrieval_id"]
     active_q = state.get("active_query", state["query"])
@@ -133,6 +143,33 @@ def rag_simple(state: RAGState, *, dependencies=None) -> RAGState:
             if pid not in existing_ids:
                 passages.append(p)
                 existing_ids.add(pid)
+
+    # Bounded catalog lookup: only fires when catalog_router matches query intent,
+    # keeping core normative retrieval untouched and capped at CATALOG_TOP_K slots.
+    if catalog_search is not None and not retrieval_error:
+        try:
+            cat_passages = catalog_search(
+                query=original_q,
+                active_query=active_q,
+                filters=safe_filters,
+                top_k=v7_config.CATALOG_TOP_K,
+            )
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 — catalog failure must not break core search
+            logger.warning("rag_simple: catalog_search failed: %s", exc)
+            cat_passages = []
+        if cat_passages:
+            cat_top = max(
+                (p.get("vector_score", p.get("score", 0.0)) for p in cat_passages),
+                default=0.0,
+            )
+            top_score = max(top_score, cat_top)
+            for p in cat_passages[: v7_config.CATALOG_TOP_K]:
+                pid = passage_identity(p)
+                if pid not in existing_ids:
+                    passages.append(p)
+                    existing_ids.add(pid)
 
     _, metrics = compute_attempt_metrics(original_q, active_q, passages, plan)
     metrics["retrieval_type"] = "hybrid_rrf"
