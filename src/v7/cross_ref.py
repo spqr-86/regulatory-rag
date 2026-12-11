@@ -59,6 +59,9 @@ _REF_TAIL_WORDS = 6
 # Subparagraph of a numbered list, e.g. "46. а) ..."
 _SUBPARA_RE = re.compile(r"^\s*(\d+)\.\s+[а-яё]\)", re.IGNORECASE)
 
+# Start of an appendix inside a multi-appendix document (e.g. "Приложение № 4 ...").
+_APPENDIX_HEAD_RE = re.compile(r"^\s*Приложение(?:\s+(?:№|N)\s*\d+)?\b", re.IGNORECASE)
+
 # Caps on how many chunks each mechanism may add.
 _CAP_MECH1_PER_PASSAGE = 5
 _CAP_MECH1_TOTAL = 15
@@ -246,6 +249,30 @@ def expand_cross_references(
 
     core_passages = [p for p in passages if not _is_catalog(p)]
 
+    def _appendix_segments(source: str) -> dict[int, int]:
+        """Map chunk_id → appendix segment index (0 = main body, 1..N = appendices)."""
+        docs = _get_source_docs(source)
+        indexed: list[tuple[int, str]] = []
+        for doc in docs:
+            cid = _int_chunk_id(doc.metadata or {})
+            if cid is not None:
+                indexed.append((cid, doc.page_content or ""))
+        indexed.sort(key=lambda pair: pair[0])
+        seg = 0
+        result: dict[int, int] = {}
+        for cid, content in indexed:
+            if _APPENDIX_HEAD_RE.match(content):
+                seg += 1
+            result[cid] = seg
+        return result
+
+    _appendix_seg_cache: dict[str, dict[int, int]] = {}
+
+    def _get_appendix_segments(source: str) -> dict[int, int]:
+        if source not in _appendix_seg_cache:
+            _appendix_seg_cache[source] = _appendix_segments(source)
+        return _appendix_seg_cache[source]
+
     # ── Mechanism 1: explicit refs in passage text ───────────────────────────
     mech1_total = 0
     for passage in core_passages:
@@ -263,23 +290,55 @@ def expand_cross_references(
         has_clause_context = any(kind == "clause" for kind, _ in refs)
 
         docs = _get_source_docs(source)
+        passage_cid = _int_chunk_id(passage)
+        seg_map = _get_appendix_segments(source) if passage_cid is not None else {}
+        passage_seg = seg_map.get(passage_cid) if passage_cid is not None else None
+
+        # Collect matches per ref so multi-appendix docs (e.g. 1120.md Прил. 1..4)
+        # resolve "пункте 1" within the same appendix first instead of stealing
+        # clause 1 from an earlier appendix.
+        candidates: list = []
+        seen_candidates: set[str] = set()
+        for kind, value in refs:
+            ref_matches = [
+                doc
+                for doc in docs
+                if doc.page_content
+                and doc.page_content not in existing_texts
+                and doc.page_content not in seen_candidates
+                and _ref_matches_doc(kind, value, doc.page_content, has_clause_context)
+            ]
+            if not ref_matches:
+                continue
+            if passage_cid is not None:
+                if passage_seg is not None:
+                    same_seg = [
+                        doc
+                        for doc in ref_matches
+                        if seg_map.get(_int_chunk_id(doc.metadata or {})) == passage_seg
+                    ]
+                    if same_seg:
+                        ref_matches = same_seg
+
+                def _dist(doc) -> int:
+                    dcid = _int_chunk_id(doc.metadata or {})
+                    return abs(dcid - passage_cid) if dcid is not None else 10**9
+
+                ref_matches.sort(key=_dist)
+            for doc in ref_matches:
+                if doc.page_content not in seen_candidates:
+                    seen_candidates.add(doc.page_content)
+                    candidates.append(doc)
+
         added_for_passage = 0
-        for doc in docs:
+        for doc in candidates:
             if added_for_passage >= _CAP_MECH1_PER_PASSAGE:
                 break
             if mech1_total >= _CAP_MECH1_TOTAL:
                 break
-            content = doc.page_content
-            if content in existing_texts:
-                continue
-            matched = any(
-                _ref_matches_doc(kind, value, content, has_clause_context)
-                for kind, value in refs
-            )
-            if matched:
-                _add(doc)
-                added_for_passage += 1
-                mech1_total += 1
+            _add(doc)
+            added_for_passage += 1
+            mech1_total += 1
 
     t_mech1 = time.perf_counter() - t_start
     logger.debug("cross_ref.mech1_added", count=mech1_total)

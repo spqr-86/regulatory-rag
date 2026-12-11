@@ -588,3 +588,54 @@ def test_gap_fill_skips_catalog_and_respects_cap():
     added = [p for p in result if p.get("cross_ref")]
     assert len(added) == _CAP_MECH5_TOTAL == 4
     assert all(p["metadata"]["source"] == "doc.md" for p in added)
+
+
+@pytest.mark.unit
+def test_mech1_prefers_same_appendix_clause_over_earlier_appendix():
+    """In multi-appendix docs (e.g. 1120.md), 'в пункте 1 настоящего приложения'
+    inside Приложение № 4 must pull clause 1 of Приложение № 4, not Приложение № 1.
+    """
+    from src.v7.cross_ref import expand_cross_references
+
+    anchor = {
+        "text": (
+            "2. Категории лиц, проходящих переподготовку:\n"
+            "1) лица, указанные в пункте 1 настоящего приложения, не имеющие профильного образования."
+        ),
+        "chunk_id": 101,
+        "score": 0.75,
+        "metadata": {"source": "1120.md", "chunk_id": 101},
+    }
+    pool = [
+        Document(
+            page_content="Приложение № 1 к приказу МЧС № 1120",
+            metadata={"source": "1120.md", "chunk_id": 4},
+        ),
+        Document(
+            page_content="1. Лица допускаются к работе после противопожарного инструктажа.",
+            metadata={"source": "1120.md", "chunk_id": 5},
+        ),
+        Document(
+            page_content="Приложение № 4 к приказу МЧС № 1120 Категории лиц ДПО",
+            metadata={"source": "1120.md", "chunk_id": 93},
+        ),
+        Document(
+            page_content="1. Категории лиц, проходящих повышение квалификации в области ПБ:",
+            metadata={"source": "1120.md", "chunk_id": 94},
+        ),
+        Document(
+            page_content=anchor["text"],
+            metadata={"source": "1120.md", "chunk_id": 101},
+        ),
+    ]
+    backend = MagicMock()
+    backend.get_by_filter.return_value = pool
+
+    result = expand_cross_references(
+        [anchor],
+        backend,
+        bm25_fn=lambda *a, **k: [],
+    )
+    added_cids = [p.get("chunk_id") for p in result if p.get("cross_ref")]
+    assert 94 in added_cids
+    assert 5 not in added_cids

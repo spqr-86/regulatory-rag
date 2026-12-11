@@ -98,6 +98,20 @@ class TestExpandQuery(unittest.TestCase):
         result = expand_query_with_glossary(q)
         self.assertIn("подпункт в пункта 46", result)
 
+    def test_expand_query_real_glossary_eisot_and_domain_abbrs(self):
+        """ЕИСОТ, ЕТН, ОПР, ДПО expand cleanly; short abbreviations don't match mid-word."""
+        q1 = "Должны ли члены комиссии подтверждать знания в ЕИСОТ?"
+        self.assertIn(
+            "единая общероссийская справочно-информационная система по охране труда",
+            expand_query_with_glossary(q1),
+        )
+        q2 = "Что брать из ЕТН и ОПР?"
+        r2 = expand_query_with_glossary(q2)
+        self.assertIn("Единые типовые нормы", r2)
+        self.assertIn("оценка профессиональных рисков", r2)
+        q3 = "Определение и подготовка документов без сокращений"
+        self.assertEqual(expand_query_with_glossary(q3), q3)
+
 
 if __name__ == "__main__":
     unittest.main()

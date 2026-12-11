@@ -277,7 +277,7 @@ def parent_cache_version(
     max_chars: int, *, mode: Literal["all", "rule"] = "all", sidecar_path: str = ""
 ) -> str:
     policy = (
-        "parent-context-v4-linked-norms" if mode == "all" else "parent-context-rule-v3"
+        "parent-context-v4-linked-norms" if mode == "all" else "parent-context-rule-v4"
     )
     return repr((policy, max_chars, _identity(sidecar_path)))
 

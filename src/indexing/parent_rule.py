@@ -23,6 +23,7 @@ RULE_METADATA = (
     "table_row_id",
 )
 _SUBITEM = re.compile(r"^\s*(?:[-*•]\s*)?(?:[а-яёa-z]|\d+)\)\s", re.I)
+_FOOTNOTE = re.compile(r"^\s*(?:\[Сноска\s+\d+\]|<\d+>)", re.I)
 _TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$")
 
 
@@ -36,6 +37,7 @@ class ParentRuleFeatures(BaseModel):
     missing_table_header: bool = False
     list_boundary: bool = False
     missing_sentence_start: bool = False
+    missing_sentence_end: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,7 @@ def rule_decision(
         "missing_table_header",
         "list_boundary",
         "missing_sentence_start",
+        "missing_sentence_end",
     ):
         if getattr(features, name):
             return RuleDecision(True, name)
@@ -133,18 +136,48 @@ def build_rule_features(
         spans.append((offset, end))
         offset = end
 
-    # Each run of letter/number-parenthesis subitems belongs to a preceding colon
-    # introduction. A type label alone does not prove a fragment.
+    # Each run of letter/number-parenthesis subitems (even with interspersed
+    # footnotes like "[Сноска 2]") or semicolon-delimited lines after a ":" intro
+    # belongs to that preceding introduction. A type label alone does not prove a fragment.
     missing_intro = boundary = False
     for i, paragraph in enumerate(norm.paragraphs):
         if ":" not in paragraph or _SUBITEM.match(paragraph):
             continue
+        last_item = i
         j = i + 1
-        while j < len(norm.paragraphs) and _SUBITEM.match(norm.paragraphs[j]):
-            j += 1
-        if j == i + 1:
+        while j < len(norm.paragraphs):
+            if _SUBITEM.match(norm.paragraphs[j]):
+                last_item = j
+                j += 1
+            elif _FOOTNOTE.match(norm.paragraphs[j]):
+                j += 1
+            else:
+                break
+        if last_item == i and paragraph.rstrip().endswith(":"):
+            # Semicolon-delimited legal list without а)/1) markers (e.g. 29н п.9).
+            j = i + 1
+            semi_cnt = 0
+            cand_last = i
+            while j < len(norm.paragraphs):
+                if _FOOTNOTE.match(norm.paragraphs[j]):
+                    j += 1
+                    continue
+                ps = norm.paragraphs[j].rstrip()
+                if ps.endswith(";"):
+                    semi_cnt += 1
+                    cand_last = j
+                    j += 1
+                elif semi_cnt >= 1 and ps.endswith("."):
+                    cand_last = j
+                    j += 1
+                    break
+                else:
+                    break
+            if semi_cnt >= 2:
+                last_item = cand_last
+        if last_item == i:
             continue
-        list_span = (spans[i][0], spans[j - 1][1])
+        list_span = (spans[i][0], spans[last_item][1])
         touches_items = child_span[0] < list_span[1] and child_span[1] > spans[i][1]
         if (
             touches_items
@@ -170,6 +203,18 @@ def build_rule_features(
         and window_span[0] <= start
         and not (child_span[0] - start == 1 and _SUBITEM.match(paragraph))
         for paragraph, (start, end) in zip(norm.paragraphs, spans)
+    )
+
+    # Ending strictly inside a paragraph without sentence-ending punctuation means
+    # the clause was cut off mid-sentence; the window must restore the paragraph tail.
+    stripped_body = body.rstrip()
+    missing_end = (
+        bool(stripped_body)
+        and stripped_body[-1] not in ".!?"
+        and any(
+            start < child_span[1] < end and window_span[1] >= end
+            for start, end in spans
+        )
     )
 
     missing_header = False
@@ -199,4 +244,5 @@ def build_rule_features(
         missing_table_header=missing_header,
         list_boundary=boundary,
         missing_sentence_start=missing_start,
+        missing_sentence_end=missing_end,
     )

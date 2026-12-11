@@ -103,7 +103,9 @@ def test_child_starting_mid_sentence_has_missing_sentence_start():
 
 
 @pytest.mark.parametrize(
-    "child", [PART3, PART4, PART4[PART4.index("Оно") :]], ids=["part", "next", "sentence"]
+    "child",
+    [PART3, PART4, PART4[PART4.index("Оно") :]],
+    ids=["part", "next", "sentence"],
 )
 def test_child_starting_at_paragraph_or_sentence_is_not_cut(child):
     assert not evidence(child, [PART3, PART4]).missing_sentence_start
@@ -118,3 +120,54 @@ def test_list_item_missing_only_its_marker_is_not_a_cut_sentence():
     item = "8) стоимость проезда работников к месту проведения отпуска и обратно;"
     child = item[3:]
     assert not evidence(child, ["7) расходы на лечение;", item]).missing_sentence_start
+
+
+def test_child_ending_mid_sentence_has_missing_sentence_end():
+    """Reproduces 2464.md p.78 split mid-sentence before 'единой общероссийской...'."""
+    full = (
+        "78. Проверка знания требований охраны труда председателей и членов комиссий "
+        "проводится с использованием единой общероссийской справочно-информационной системы."
+    )
+    child = (
+        "78. Проверка знания требований охраны труда председателей и членов комиссий"
+    )
+    features = evidence(child, [full])
+    assert features.missing_sentence_end
+    assert rule_decision(features, {}, child, len(full)) == RuleDecision(
+        True, "missing_sentence_end"
+    )
+    # Complete sentence ending with a period is NOT flagged.
+    assert not evidence(full, [full]).missing_sentence_end
+
+
+def test_footnote_inside_subitem_list_triggers_list_boundary():
+    """Reproduces 1120.md Appendix 4 p.1 where [Сноска 1]/[Сноска 2] sit between ':' and '1)'."""
+    paragraphs = [
+        "1. Категории лиц, проходящих обучение по программам повышения квалификации:",
+        "[Сноска 1] Часть 2 статьи 76 Федерального закона № 273-ФЗ.",
+        "[Сноска 2] Пункт 15 статьи 2 Федерального закона № 123-ФЗ.",
+        "1) руководители организаций и ответственные за пожарную безопасность;",
+        "2) главные специалисты технического и производственного профиля.",
+    ]
+    child = "\n".join(paragraphs[:2])
+    features = evidence(child, paragraphs)
+    assert features.list_boundary
+    assert rule_decision(
+        features, {}, child, len("\n".join(paragraphs))
+    ) == RuleDecision(True, "list_boundary")
+
+
+def test_semicolon_list_after_colon_triggers_list_boundary():
+    """Reproduces 29н.pdf p.9 where list items after ':' use ';' without а)/1) markers."""
+    paragraphs = [
+        "9. В направлении указываются:",
+        "наименование работодателя, электронная почта, контактный телефон;",
+        "форма собственности и вид экономической деятельности по ОКВЭД;",
+        "фамилия, имя, отчество, дата рождения, пол работника.",
+    ]
+    child = "\n".join(paragraphs[:3])
+    features = evidence(child, paragraphs)
+    assert features.list_boundary
+    assert rule_decision(
+        features, {}, child, len("\n".join(paragraphs))
+    ) == RuleDecision(True, "list_boundary")
