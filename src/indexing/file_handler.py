@@ -341,6 +341,7 @@ def pipeline_fingerprint(chunker_mode: str | None = None) -> dict:
             "soft_max_chars": DEFAULT_SOFT_MAX_CHARS,
             "intro_max_chars": DEFAULT_INTRO_MAX_CHARS,
             "prefix_mode": "article_title",
+            "md_table_headers": "v1",
         }
     else:
         chunker_fp = {

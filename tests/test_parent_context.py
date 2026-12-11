@@ -717,6 +717,72 @@ def test_non_item_parent_adds_no_clause(sidecar, parent_id):
 def test_window_from_inside_a_huge_item_adds_no_clause(sidecar):
     # 223н п. 10 swallows the classifier table: a window from its middle is not «п. 10».
     _, write = sidecar
-    write([(1, "law::item:10:274", "11.1 вследствие необеспеченности ими работодателем")])
+    write(
+        [(1, "law::item:10:274", "11.1 вследствие необеспеченности ими работодателем")]
+    )
     result = packed([passage()])["final_context"][0]
     assert "clause" not in result["metadata"]
+
+
+def test_rule_mode_expands_compact_parent_when_two_children_hit(sidecar, monkeypatch):
+    """G156: two distinct chunks of compact п. 54 in rule mode merge into full parent."""
+    from src.indexing import parent_context as parents
+    from src.indexing.parent_rule import build_rule_features
+    from src.indexing.parents.norms import Norm
+
+    p_head = "54. Руководитель организации организует ремонт и обслуживание систем."
+    p_mid1 = "При монтаже и ремонте соблюдаются проектные решения."
+    p_mid2 = "На объекте хранится техническая документация на системы."
+    p_tail = "Правообладатель обеспечивает ежегодные испытания сверх срока службы."
+    norm = Norm("1479", "item", "54", (p_head, p_mid1, p_mid2, p_tail), 0)
+
+    c119 = {**passage(119, "1479"), "text": p_mid1}
+    c120 = {**passage(120, "1479"), "text": p_mid2}
+    f119 = build_rule_features(c119["metadata"], p_mid1, norm, norm.text)
+    f120 = build_rule_features(c120["metadata"], p_mid2, norm, norm.text)
+    assert not f119.missing_list_intro and not f120.missing_list_intro
+
+    path, write = sidecar
+    digest = parents.snapshot_hash(path)
+    write(
+        version=3,
+        norms={
+            "1479": {
+                "1479::item:54:59": {
+                    "kind": "item",
+                    "number": "54",
+                    "text": norm.text,
+                }
+            }
+        },
+        entries={
+            "1479": {
+                "119": {
+                    "parent_id": "1479::item:54:59",
+                    "text": norm.text,
+                    "snapshot_sha256": digest,
+                    "rule": f119.model_dump(),
+                },
+                "120": {
+                    "parent_id": "1479::item:54:59",
+                    "text": norm.text,
+                    "snapshot_sha256": digest,
+                    "rule": f120.model_dump(),
+                },
+            }
+        },
+    )
+    monkeypatch.setattr(v7_config, "PARENT_CONTEXT_MODE", "rule")
+
+    # Single clean child stays child in rule mode.
+    single = packed([c119])
+    assert single["parent_context"]["replaced"] == 0
+    assert single["final_context"][0]["text"] == p_mid1
+
+    # Two distinct children from the same compact parent merge into the full norm.
+    merged = packed([c119, c120])
+    assert len(merged["final_context"]) == 1
+    assert merged["parent_context"]["replaced"] == 1
+    assert merged["parent_context"]["deduplicated"] == 1
+    assert p_tail in merged["final_context"][0]["text"]
+    assert merged["final_context"][0]["metadata"]["child_chunk_ids"] == [119, 120]

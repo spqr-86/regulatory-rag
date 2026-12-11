@@ -26,8 +26,70 @@ from src.indexing.parents.norms import Norm
 DEFAULT_TARGET_CHARS = 450
 DEFAULT_SOFT_MAX_CHARS = 675
 DEFAULT_INTRO_MAX_CHARS = 150
+DEFAULT_TABLE_HEADER_MAX_CHARS = 160
+DEFAULT_TABLE_SECTION_MAX_CHARS = 140
 DEFAULT_TITLE_MAX_CHARS = 44
 DEFAULT_ARTICLE_TITLE_MAX_CHARS = 110
+
+_MD_TABLE_SEP_RE = re.compile(r"^\s*\|(?:\s*:?-{3,}:?\s*\|)+\s*$")
+_MD_TABLE_ITEM_NUM_RE = re.compile(r"^(?:\d+(?:\.\d+)*\.?|[а-яёa-z]\))$", re.IGNORECASE)
+_MD_HTML_COMMENT_RE = re.compile(r"^\s*<!--.*-->\s*$")
+
+
+def _is_md_table_row(line: str) -> bool:
+    s = line.strip()
+    return len(s) >= 3 and s.startswith("|") and s.endswith("|") and s.count("|") >= 2
+
+
+def _md_table_cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def _is_empty_table_row(cells: list[str]) -> bool:
+    return all(not c for c in cells)
+
+
+def _is_column_numbers_row(cells: list[str]) -> bool:
+    non_empty = [c for c in cells if c]
+    if len(non_empty) < 2 or not all(c.isdigit() for c in non_empty):
+        return False
+    return [int(c) for c in non_empty] == list(range(1, len(non_empty) + 1))
+
+
+def _extract_table_section(cells: list[str]) -> str | None:
+    """Detect a single-cell section heading row inside a Markdown table."""
+    if len(cells) < 2:
+        return None
+    non_empty = [c for c in cells if c]
+    if len(non_empty) != 1:
+        return None
+    raw = non_empty[0].strip()
+    is_bold = raw.startswith("**") and raw.endswith("**")
+    clean = raw.strip("*").strip()
+    if len(clean) < 4 or len(clean) > 180:
+        return None
+    if is_bold or re.match(
+        r"^(?:\d+(?:\.\d+)*\.?\s+|[IVXLCDM]+\.\s+|Раздел\s+)", clean
+    ):
+        return clean
+    return None
+
+
+def _extract_table_header(cells: list[str], *, after_sep: bool = False) -> str | None:
+    """Extract compact column-header string if cells look like a table header."""
+    non_empty = [c.strip("*").strip() for c in cells if c.strip()]
+    if len(non_empty) < 2:
+        return None
+    if _is_column_numbers_row(cells):
+        return None
+    if after_sep:
+        first = cells[0].strip("*").strip()
+        if not first or _MD_TABLE_ITEM_NUM_RE.match(first):
+            return None
+        if sum(len(c) for c in non_empty) > 350:
+            return None
+    return compact(" | ".join(non_empty), DEFAULT_TABLE_HEADER_MAX_CHARS)
+
 
 PrefixMode = Literal["doc_address", "none", "article_title"]
 
@@ -243,38 +305,138 @@ def build_k2_children(
         buf: list[str] = []
         buf_is_sublist = False
         buf_intro_shortened = False
+        buf_has_table_data = False
+        buf_table_header = ""
+        buf_table_section = ""
         active_intro = ""
+        active_table_header = ""
+        active_table_section = ""
+        expect_header_after_sep = False
+
+        def _prepend_table_ctx(body: str, header: str, section: str) -> str:
+            if not header:
+                return body
+            # Skip if this chunk already starts with/contains the raw header cells.
+            if header in body:
+                return body
+            prefix_lines = [f"[Таблица: {header}]"]
+            if section and section not in body:
+                prefix_lines.append(
+                    f"[Раздел таблицы: {compact(section, DEFAULT_TABLE_SECTION_MAX_CHARS)}]"
+                )
+            return "\n".join(prefix_lines) + "\n" + body
 
         def flush() -> None:
             nonlocal buf, buf_is_sublist, buf_intro_shortened
+            nonlocal buf_has_table_data, buf_table_header, buf_table_section
             if buf:
+                body = "\n".join(buf)
+                if buf_has_table_data and buf_table_header:
+                    body = _prepend_table_ctx(body, buf_table_header, buf_table_section)
                 emit(
-                    "\n".join(buf),
+                    body,
                     word_fallback=False,
                     intro_shortened=buf_intro_shortened,
                 )
                 buf = []
                 buf_is_sublist = False
                 buf_intro_shortened = False
+                buf_has_table_data = False
+                buf_table_header = ""
+                buf_table_section = ""
 
-        for para in unit.paragraphs:
+        paras = unit.paragraphs
+        for idx, para in enumerate(paras):
+            is_table = _is_md_table_row(para)
+            if is_table:
+                if _MD_TABLE_SEP_RE.match(para):
+                    prev_para = paras[idx - 1] if idx > 0 else ""
+                    if _is_md_table_row(prev_para):
+                        prev_cells = _md_table_cells(prev_para)
+                        hdr = _extract_table_header(prev_cells, after_sep=False)
+                        if hdr:
+                            flush()
+                            active_table_header = hdr
+                            active_table_section = ""
+                            expect_header_after_sep = False
+                        elif _is_empty_table_row(prev_cells):
+                            expect_header_after_sep = not active_table_header
+                    else:
+                        expect_header_after_sep = not active_table_header
+                else:
+                    cells = _md_table_cells(para)
+                    if expect_header_after_sep:
+                        hdr = _extract_table_header(cells, after_sep=True)
+                        expect_header_after_sep = False
+                        if hdr:
+                            flush()
+                            active_table_header = hdr
+                            active_table_section = ""
+                    if not _is_empty_table_row(cells) and not _is_column_numbers_row(
+                        cells
+                    ):
+                        sec = _extract_table_section(cells)
+                        if sec:
+                            flush()
+                            active_table_section = sec
+            elif not _MD_HTML_COMMENT_RE.match(para):
+                if buf_has_table_data:
+                    flush()
+                active_table_header = ""
+                active_table_section = ""
+                expect_header_after_sep = False
+
+            is_table_data = (
+                is_table
+                and not _MD_TABLE_SEP_RE.match(para)
+                and not _is_empty_table_row(_md_table_cells(para))
+                and not _is_column_numbers_row(_md_table_cells(para))
+                and _extract_table_section(_md_table_cells(para)) is None
+                and (
+                    not active_table_header
+                    or compact(
+                        " | ".join(
+                            c.strip("*").strip()
+                            for c in _md_table_cells(para)
+                            if c.strip()
+                        ),
+                        DEFAULT_TABLE_HEADER_MAX_CHARS,
+                    )
+                    != active_table_header
+                )
+            )
+
             is_sub = bool(SUBITEM_RE.match(para))
 
             if not is_sub:
                 if buf_is_sublist:
                     flush()
+                if is_table_data and buf and not buf_has_table_data:
+                    flush()
                 if len(para) <= cfg.soft_max_chars:
                     if not buf:
                         buf = [para]
+                        if is_table_data:
+                            buf_has_table_data = True
+                            buf_table_header = active_table_header
+                            buf_table_section = active_table_section
                         if len(para) > cfg.target_chars and not para.rstrip().endswith(
                             ":"
                         ):
                             flush()
                     elif len("\n".join(buf)) + 1 + len(para) <= cfg.target_chars:
                         buf.append(para)
+                        if is_table_data and not buf_has_table_data:
+                            buf_has_table_data = True
+                            buf_table_header = active_table_header
+                            buf_table_section = active_table_section
                     else:
                         flush()
                         buf = [para]
+                        if is_table_data:
+                            buf_has_table_data = True
+                            buf_table_header = active_table_header
+                            buf_table_section = active_table_section
                         if len(para) > cfg.target_chars and not para.rstrip().endswith(
                             ":"
                         ):
@@ -284,6 +446,10 @@ def build_k2_children(
                     for piece, fb in _split_long_paragraph(
                         para, cfg.target_chars, cfg.soft_max_chars
                     ):
+                        if is_table_data and active_table_header:
+                            piece = _prepend_table_ctx(
+                                piece, active_table_header, active_table_section
+                            )
                         emit(piece, word_fallback=fb, intro_shortened=False)
                 active_intro = para if para.rstrip().endswith(":") else ""
                 continue

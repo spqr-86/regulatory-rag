@@ -223,3 +223,81 @@ def test_build_sidecar_fast_path_and_legacy_fallback(tmp_path):
 def test_document_processor_new_without_init_resolves_chunker_mode() -> None:
     processor = DocumentProcessor.__new__(DocumentProcessor)
     assert processor.chunker_mode == "hybrid"
+
+
+def test_md_table_chunks_carry_column_header_and_section_236_style() -> None:
+    """G093: Docling-style MD tables (empty header row, <!-- image --> page breaks)
+    propagate column headers and table section headings to every data chunk."""
+    from src.indexing.structural_chunker import build_k2_children
+
+    filler_rows = [
+        f"| {i}. | Типовые документы категории {i} по основной деятельности организации | 5 лет | |"
+        for i in range(1, 8)
+    ]
+    paragraphs = [
+        "1.3. Для удобства пользования Перечнем составлен указатель.",
+        "| | | | |",
+        "|---|---|---|---|",
+        "| Номер статьи | Вид документа | Срок хранения документа | Примечания |",
+        "| 1 | 2 | 3 | 4 |",
+        "<!-- image -->",
+        "| | | | |",
+        "|---|---|---|---|",
+        "| **1. Организация системы управления 1.1. Нормативно-правовое обеспечение деятельности** | | | |",
+        *filler_rows,
+        "| 8. | Правила, инструкции, регламенты (межведомственные, корпоративные): | | (1) После замены новыми |",
+        "| | а) по месту утверждения; | Постоянно | |",
+        "| | б) в других организациях | 1 год (1) | |",
+    ]
+    children = build_k2_children("236.md", "Приказ № 236", paragraphs)
+    art8_chunks = [c for c in children if "Правила, инструкции" in c.text]
+    assert len(art8_chunks) == 1
+    chunk_text = art8_chunks[0].text
+    assert "Срок хранения документа" in chunk_text
+    assert "Вид документа" in chunk_text
+    assert "Нормативно-правовое обеспечение деятельности" in chunk_text
+
+
+def test_md_table_classic_header_propagates_and_respects_length_cap() -> None:
+    """Classic Markdown tables propagate a compact header (<= 160 chars) across chunks
+    and reset when plain prose resumes."""
+    from src.indexing.structural_chunker import (
+        DEFAULT_TABLE_HEADER_MAX_CHARS,
+        build_k2_children,
+    )
+
+    long_header = (
+        "| "
+        + " | ".join(
+            [
+                "Номер по порядку",
+                "Очень длинное наименование опасности производственной среды для работников",
+                "Дополнительное описание защитных свойств и норм выдачи средств индивидуальной защиты на год",
+            ]
+        )
+        + " |"
+    )
+    rows = [
+        f"| 1.{i} | Опасность {i} при выполнении работ на производственной площадке организации | Обувь специальная, 1 пара |"
+        for i in range(1, 10)
+    ]
+    paragraphs = [
+        "Приложение № 1",
+        long_header,
+        "| --- | --- | --- |",
+        "| 1 | 2 | 3 |",
+        "| 1. Механические опасности | | |",
+        *rows,
+        "Общие положения после завершения таблицы действуют для всех организаций.",
+    ]
+    children = build_k2_children("767н.md", "Приказ № 767н", paragraphs)
+    late_row_chunks = [c for c in children if "Опасность 9" in c.text]
+    assert len(late_row_chunks) == 1
+    first_line = late_row_chunks[0].text.splitlines()[0]
+    assert first_line.startswith("[Таблица: ")
+    assert len(first_line) <= DEFAULT_TABLE_HEADER_MAX_CHARS + 20
+    assert "Механические опасности" in late_row_chunks[0].text
+
+    prose_chunks = [c for c in children if "Общие положения после завершения" in c.text]
+    assert len(prose_chunks) == 1
+    assert "[Таблица:" not in prose_chunks[0].text

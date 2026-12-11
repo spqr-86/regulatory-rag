@@ -466,3 +466,125 @@ def test_dotted_clause_ref_matches_4_2():
     assert not _ref_matches_doc(
         "clause", "4.2", "4.1. В случае выявления признаков.", True
     )
+
+
+@pytest.mark.unit
+def test_gap_fill_bridges_single_missing_chunk_between_neighbors():
+    """If chunks k and k+2 from the same source are present, pull k+1 (e.g. 342н п.4.2)."""
+    from src.v7.cross_ref import expand_cross_references
+
+    p13 = {
+        "text": "4.1. В случае выявления признаков психического расстройства.",
+        "chunk_id": 13,
+        "score": 0.6,
+        "metadata": {"source": "342н.md", "chunk_id": 13},
+    }
+    p15 = {
+        "text": "5. Повторное прохождение освидетельствования не требуется.",
+        "chunk_id": 15,
+        "score": 0.55,
+        "metadata": {"source": "342н.md", "chunk_id": 15},
+    }
+    source_docs = [
+        Document(
+            page_content=p13["text"],
+            metadata={"source": "342н.md", "chunk_id": 13},
+        ),
+        Document(
+            page_content="4.2. Гражданин может быть временно (на срок не более пяти лет) признан непригодным.",
+            metadata={"source": "342н.md", "chunk_id": 14},
+        ),
+        Document(
+            page_content=p15["text"],
+            metadata={"source": "342н.md", "chunk_id": 15},
+        ),
+        Document(
+            page_content="6. В направлении указываются реквизиты.",
+            metadata={"source": "342н.md", "chunk_id": 16},
+        ),
+    ]
+    bm25_tail = [
+        {
+            "text": f"Шум BM25 {i}",
+            "chunk_id": 40 + i,
+            "score": 0.3,
+            "metadata": {"source": "342н.md", "chunk_id": 40 + i},
+        }
+        for i in range(5)
+    ]
+
+    backend = MagicMock()
+    backend.get_by_filter.return_value = source_docs
+
+    result = expand_cross_references(
+        [p13, p15],
+        backend,
+        query="психиатрическое освидетельствование 5 лет 342н",
+        bm25_fn=lambda *a, **k: bm25_tail,
+    )
+    ids = [p.get("chunk_id") for p in result]
+    assert 14 in ids
+    assert 16 not in ids
+    # Gap-filled chunk must appear before BM25 mech2 tail so [:30] cutoff keeps it.
+    assert ids.index(14) < ids.index(40)
+
+
+@pytest.mark.unit
+def test_gap_fill_skips_catalog_and_respects_cap():
+    """Catalog chunks are never gap-filled and total gap-fill additions stay capped at 4."""
+    from src.v7.cross_ref import _CAP_MECH5_TOTAL, expand_cross_references
+
+    core_anchors = [
+        {
+            "text": f"Пункт {cid}",
+            "chunk_id": cid,
+            "score": 0.5,
+            "metadata": {"source": "doc.md", "chunk_id": cid},
+        }
+        for cid in (10, 12, 20, 22, 30, 32, 40, 42, 50, 52)
+    ]
+    cat_anchors = [
+        {
+            "text": f"Строка каталога {cid}",
+            "chunk_id": cid,
+            "score": 0.5,
+            "metadata": {
+                "source": "767н.md",
+                "chunk_id": cid,
+                "corpus_role": "catalog",
+            },
+        }
+        for cid in (100, 102)
+    ]
+    doc_pool = [
+        Document(
+            page_content=f"Пропущенный пункт {cid}",
+            metadata={"source": "doc.md", "chunk_id": cid},
+        )
+        for cid in (11, 21, 31, 41, 51)
+    ]
+    cat_pool = [
+        Document(
+            page_content="Пропущенная строка каталога 101",
+            metadata={"source": "767н.md", "chunk_id": 101, "corpus_role": "catalog"},
+        )
+    ]
+
+    def _get_by_filter(where, limit=500):
+        if where.get("source") == "doc.md":
+            return doc_pool
+        if where.get("source") == "767н.md":
+            return cat_pool
+        return []
+
+    backend = MagicMock()
+    backend.get_by_filter.side_effect = _get_by_filter
+
+    result = expand_cross_references(
+        core_anchors + cat_anchors,
+        backend,
+        bm25_fn=lambda *a, **k: [],
+    )
+    added = [p for p in result if p.get("cross_ref")]
+    assert len(added) == _CAP_MECH5_TOTAL == 4
+    assert all(p["metadata"]["source"] == "doc.md" for p in added)

@@ -10,6 +10,7 @@ import hashlib
 import inspect
 import json
 import logging
+import re
 from dataclasses import asdict, dataclass
 from typing import Callable, Dict, List, Optional
 
@@ -30,6 +31,32 @@ from src.v7.nlp_core import passage_identity
 # Key invariant: порядок пассажей не влияет, их текст влияет.
 
 _SEP = "|"
+_FOOTNOTE_PREFIX_RE = re.compile(r"^\s*(?:-{3,}\s*(?:<\d+>|\(\d+\)|\*+)|<\d+>)\s+")
+
+
+def _dedup_repeated_footnotes(passages: List[dict]) -> List[dict]:
+    """Collapse identical numbered footnotes within one source before slot capping.
+
+    Regulatory PDFs (e.g. 223н.pdf) repeat the exact same footnote under many
+    footnote numbers (<3>, <4>, <12>, <14>), crowding out substantive clauses.
+    Non-footnote passages pass through untouched.
+    """
+    seen_footnotes: set[tuple[str, str]] = set()
+    result: List[dict] = []
+    for p in passages:
+        text = p.get("text", "")
+        m = _FOOTNOTE_PREFIX_RE.match(text)
+        if m:
+            body = " ".join(text[m.end() :].split()).lower()
+            if body:
+                key = (_passage_source(p), body)
+                if key in seen_footnotes:
+                    continue
+                seen_footnotes.add(key)
+        result.append(p)
+    return result
+
+
 # Надбавка на заголовок чанка ("[3] (HIGH) [Источник: …; Раздел: …]"),
 # который bridge приписывает каждому пассажу. Без неё бюджет упаковки
 # систематически занижает размер промпта.
@@ -228,6 +255,8 @@ def pack_context(
             logger.warning("pack_context: expansion failed: %s", exc)
             status = "degraded"
             working = copy.deepcopy(passages)
+
+    working = _dedup_repeated_footnotes(working)
 
     parent_stats = None
     if v7_config.PARENT_CONTEXT_ENABLE:

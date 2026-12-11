@@ -66,6 +66,21 @@ _CAP_TK_PER_ARTICLE = 3
 _CAP_TK_TOTAL = 6
 _CAP_MECH3_TOTAL = 10
 _CAP_MECH4_TOTAL = 10
+_CAP_MECH5_TOTAL = 4
+
+
+def _int_chunk_id(obj: dict) -> int | None:
+    """Return non-negative integer chunk_id from a passage or metadata dict."""
+    val = obj.get("chunk_id")
+    if val is None and "metadata" in obj:
+        val = (obj.get("metadata") or {}).get("chunk_id")
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, int):
+        return val if val >= 0 else None
+    if isinstance(val, str) and val.isdigit():
+        return int(val)
+    return None
 
 
 def _names_other_act(text: str, pos: int) -> bool:
@@ -416,6 +431,54 @@ def expand_cross_references(
                 _add_bbox(doc, parent_score)
 
     t_mech4 = time.perf_counter() - t_start - t_mech1 - t_mech2 - t_mech3
+
+    # ── Mechanism 5: single-chunk gap-fill within same source ────────────────
+    # If chunks k and k+2 from the same non-catalog source are already present
+    # (e.g. clauses 4.1 and 5), pull the missing k+1 (clause 4.2) so caveats or
+    # exceptions sandwiched between neighbours are not silently dropped.
+    gap_extra: list[dict] = []
+    mech5_total = 0
+    ids_by_source: dict[str, set[int]] = {}
+    for passage in [*core_passages, *bbox_extra, *extra]:
+        if _is_catalog(passage):
+            continue
+        source = (passage.get("metadata") or {}).get("source", "")
+        cid = _int_chunk_id(passage)
+        if source and cid is not None:
+            ids_by_source.setdefault(source, set()).add(cid)
+
+    for source, present_ids in ids_by_source.items():
+        if mech5_total >= _CAP_MECH5_TOTAL:
+            break
+        missing = [
+            k + 1
+            for k in sorted(present_ids)
+            if (k + 2) in present_ids and (k + 1) not in present_ids
+        ]
+        if not missing:
+            continue
+        by_cid: dict[int, object] = {}
+        for doc in _get_source_docs(source):
+            dm = doc.metadata or {}
+            if dm.get("corpus_role") == "catalog":
+                continue
+            dcid = _int_chunk_id(dm)
+            if dcid is not None and dcid not in by_cid:
+                by_cid[dcid] = doc
+        for target_cid in missing:
+            if mech5_total >= _CAP_MECH5_TOTAL:
+                break
+            doc = by_cid.get(target_cid)
+            if (
+                doc is not None
+                and doc.page_content
+                and doc.page_content not in existing_texts
+            ):
+                existing_texts.add(doc.page_content)
+                gap_extra.append(_passage_from_doc(doc, 0.35))
+                mech5_total += 1
+
+    t_mech5 = time.perf_counter() - t_start - t_mech1 - t_mech2 - t_mech3 - t_mech4
     t_total = time.perf_counter() - t_start
     logger.info(
         "cross_ref.timing",
@@ -424,10 +487,12 @@ def expand_cross_references(
         mech2_s=round(t_mech2, 3),
         mech3_s=round(t_mech3, 3),
         mech4_s=round(t_mech4, 3),
+        mech5_s=round(t_mech5, 3),
         sources_fetched=len(_source_docs_cache),
-        added=mech1_total + mech2_total + mech3_total + mech4_total,
+        added=mech1_total + mech2_total + mech3_total + mech4_total + mech5_total,
     )
     logger.debug("cross_ref.mech4_added", count=mech4_total)
+    logger.debug("cross_ref.mech5_added", count=mech5_total)
 
     # Insert bbox siblings right after their parent passage so they stay adjacent
     # in the ranked list and don't get pushed past the [:30] cutoff.
@@ -455,6 +520,8 @@ def expand_cross_references(
             if key not in emitted_bbox_siblings:
                 emitted_bbox_siblings.add(key)
                 result.append(sibling)
+    # Place bounded gap-fill hits before mech2 BM25 tail so [:30] keeps them.
+    result.extend(gap_extra)
     # Append remaining extra (mechanisms 1-3) at the end
     result.extend(extra)
     return result

@@ -4,10 +4,11 @@ applicability_retriever:
     v2: "agents/query_expansion_v2.j2"
 
 query_expand:
-  active_version: "v2"
+  active_version: "v3"
   versions:
     v1: "agents/query_expand_v1.j2"
     v2: "agents/query_expand_v2.j2"
+    v3: "agents/query_expand_v3.j2"
 
 generate_answer:
   active_version: "v13"

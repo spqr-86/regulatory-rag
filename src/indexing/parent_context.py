@@ -277,7 +277,7 @@ def parent_cache_version(
     max_chars: int, *, mode: Literal["all", "rule"] = "all", sidecar_path: str = ""
 ) -> str:
     policy = (
-        "parent-context-v4-linked-norms" if mode == "all" else "parent-context-rule-v2"
+        "parent-context-v4-linked-norms" if mode == "all" else "parent-context-rule-v3"
     )
     return repr((policy, max_chars, _identity(sidecar_path)))
 
@@ -319,21 +319,50 @@ def replace_from_sidecar(
     if mode not in ("all", "rule"):
         raise ValueError(f"Unknown parent mode: {mode}")
     stats = stats if stats is not None else ParentStats()
+    multi_hit_parents: set[tuple[str, str]] = set()
+    if mode == "rule":
+        cids_by_parent: dict[tuple[str, str], set[str]] = {}
+        for passage in passages:
+            meta = passage.get("metadata") or {}
+            source = meta.get("source") or passage.get("doc_id", "")
+            cid = passage.get("chunk_id", meta.get("chunk_id"))
+            entry = sidecar.entries.get(source, {}).get(str(cid))
+            if entry is None or entry.truncated or not entry.parent_id:
+                continue
+            decision = rule_decision(
+                entry.rule, meta, passage.get("text", ""), len(entry.text), max_chars
+            )
+            if decision.replace or decision.reason == "no_fragment_evidence":
+                cids_by_parent.setdefault((source, entry.parent_id), set()).add(
+                    str(cid)
+                )
+        multi_hit_parents = {
+            key for key, cids in cids_by_parent.items() if len(cids) >= 2
+        }
+
     result, seen = [], {}
     for passage in passages:
         meta = passage.get("metadata") or {}
         source = meta.get("source") or passage.get("doc_id", "")
         cid = passage.get("chunk_id", meta.get("chunk_id"))
         entry = sidecar.entries.get(source, {}).get(str(cid))
-        if entry is None or (
-            mode == "rule"
-            and not rule_decision(
-                entry.rule, meta, passage.get("text", ""), len(entry.text), max_chars
-            ).replace
-        ):
+        if entry is None:
             stats.children += 1
             result.append(passage)
             continue
+        if mode == "rule":
+            decision = rule_decision(
+                entry.rule, meta, passage.get("text", ""), len(entry.text), max_chars
+            )
+            multi_hit = (
+                decision.reason == "no_fragment_evidence"
+                and not entry.truncated
+                and (source, entry.parent_id) in multi_hit_parents
+            )
+            if not (decision.replace or multi_hit):
+                stats.children += 1
+                result.append(passage)
+                continue
         if sidecar.version == 3:
             # A cross-boundary or uncertain child must not disappear merely
             # because one neighbouring parent had a strong lexical overlap.
