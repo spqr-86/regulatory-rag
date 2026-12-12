@@ -62,6 +62,25 @@ _SUBPARA_RE = re.compile(r"^\s*(\d+)\.\s+[а-яё]\)", re.IGNORECASE)
 # Start of an appendix inside a multi-appendix document (e.g. "Приложение № 4 ...").
 _APPENDIX_HEAD_RE = re.compile(r"^\s*Приложение(?:\s+(?:№|N)\s*\d+)?\b", re.IGNORECASE)
 
+# Legal defined-term alias: "(далее - список лиц)", "(далее — объект защиты ...)".
+_ALIAS_DEF_RE = re.compile(r"\(далее\s*[-–—]\s*([^)]{3,90})\)", re.IGNORECASE)
+_ALIAS_ACT_STOP_RE = re.compile(
+    r"\b(?:федеральн\w+\s+закон|приказ|постановлени|кодекс|"
+    r"правил\w*\s+противопожар|настоящ|порядок|стандар|регламент|"
+    r"методик|закон\s*(?:№|от\b)|требовани\w*\s+настоящ)\b",
+    re.IGNORECASE,
+)
+_ALIAS_GENERIC_STOP_RE = re.compile(
+    r"^(?:руководител\w+\s+организац\w*(?:\s+и\s+граждан\w*)?|"
+    r"физическ\w+\s+лиц\w*|юридическ\w+\s+лиц\w*|объект\w*\s+защит\w*|"
+    r"работодател\w*\s+и\s+работник\w*|принимающ\w+\s+сторон\w*|"
+    r"обособленн\w+\s+подразделен\w*|письменн\w+\s+уведомлен\w*|"
+    r"орган\w*\s+(?:государственн\w+\s+)?власт\w*)$",
+    re.IGNORECASE,
+)
+_CLAUSE_START_RE = re.compile(r"^\s*\d+(?:\.\d+)?\.\s")
+_ALIAS_FORWARD_WINDOW = 8
+
 # Caps on how many chunks each mechanism may add.
 _CAP_MECH1_PER_PASSAGE = 5
 _CAP_MECH1_TOTAL = 15
@@ -70,6 +89,28 @@ _CAP_TK_TOTAL = 6
 _CAP_MECH3_TOTAL = 10
 _CAP_MECH4_TOTAL = 10
 _CAP_MECH5_TOTAL = 4
+_CAP_MECH6_PER_PASSAGE = 2
+_CAP_MECH6_TOTAL = 4
+
+
+def _extract_defined_aliases(text: str) -> list[tuple[str, frozenset[str]]]:
+    """Extract non-act, non-generic defined terms from '(далее - <term>)' clauses."""
+    out: list[tuple[str, frozenset[str]]] = []
+    seen: set[frozenset[str]] = set()
+    for m in _ALIAS_DEF_RE.finditer(text or ""):
+        raw = " ".join(m.group(1).strip().rstrip(".,;").split())
+        if (
+            not raw
+            or _ALIAS_ACT_STOP_RE.search(raw)
+            or _ALIAS_GENERIC_STOP_RE.match(raw)
+        ):
+            continue
+        lemmas = frozenset(extract_keywords(raw))
+        if len(lemmas) < 2 or lemmas in seen:
+            continue
+        seen.add(lemmas)
+        out.append((raw, lemmas))
+    return out
 
 
 def _int_chunk_id(obj: dict) -> int | None:
@@ -538,6 +579,123 @@ def expand_cross_references(
                 mech5_total += 1
 
     t_mech5 = time.perf_counter() - t_start - t_mech1 - t_mech2 - t_mech3 - t_mech4
+
+    # ── Mechanism 6: defined-term / legal alias linking "(далее - <term>)" ───
+    # 6a (forward): a retrieved clause defines "(далее - список лиц)" and the
+    #     immediately following clause starts "10. В списке лиц указываются:"
+    #     without repeating the full query terms.
+    # 6b (backward): a retrieved clause uses a multi-word defined term
+    #     ("объект защиты с массовым пребыванием людей") defined earlier in the
+    #     same source via "(далее - ...)".
+    alias_extra: list[dict] = []
+    mech6_total = 0
+    _source_aliases_cache: dict[
+        str, list[tuple[frozenset[str], object, int | None]]
+    ] = {}
+
+    def _get_source_aliases(
+        source: str,
+    ) -> list[tuple[frozenset[str], object, int | None]]:
+        if source not in _source_aliases_cache:
+            entries: list[tuple[frozenset[str], object, int | None]] = []
+            seen_lemmas: set[frozenset[str]] = set()
+            docs_sorted = sorted(
+                _get_source_docs(source),
+                key=lambda d: (
+                    _int_chunk_id(d.metadata or {})
+                    if _int_chunk_id(d.metadata or {}) is not None
+                    else 10**9
+                ),
+            )
+            for doc in docs_sorted:
+                if (doc.metadata or {}).get("corpus_role") == "catalog":
+                    continue
+                dcid = _int_chunk_id(doc.metadata or {})
+                for _, lemmas in _extract_defined_aliases(doc.page_content or ""):
+                    if len(lemmas) >= 3 and lemmas not in seen_lemmas:
+                        seen_lemmas.add(lemmas)
+                        entries.append((lemmas, doc, dcid))
+            _source_aliases_cache[source] = entries
+        return _source_aliases_cache[source]
+
+    def _add_alias(doc) -> bool:
+        nonlocal mech6_total
+        if mech6_total >= _CAP_MECH6_TOTAL:
+            return False
+        if doc.page_content and doc.page_content not in existing_texts:
+            existing_texts.add(doc.page_content)
+            alias_extra.append(_passage_from_doc(doc, 0.35))
+            mech6_total += 1
+            return True
+        return False
+
+    for passage in core_passages:
+        if mech6_total >= _CAP_MECH6_TOTAL:
+            break
+        source = (passage.get("metadata") or {}).get("source", "")
+        if not source:
+            continue
+        p_text = passage.get("text", "")
+        p_cid = _int_chunk_id(passage)
+        added_here = 0
+
+        # 6a: forward — definition → first following clause using that alias
+        defined = _extract_defined_aliases(p_text)
+        if defined and p_cid is not None:
+            nearby = sorted(
+                (
+                    (dcid, doc)
+                    for doc in _get_source_docs(source)
+                    if (doc.metadata or {}).get("corpus_role") != "catalog"
+                    and (dcid := _int_chunk_id(doc.metadata or {})) is not None
+                    and p_cid < dcid <= p_cid + _ALIAS_FORWARD_WINDOW
+                ),
+                key=lambda pair: pair[0],
+            )
+            for _, lemmas in defined:
+                if (
+                    added_here >= _CAP_MECH6_PER_PASSAGE
+                    or mech6_total >= _CAP_MECH6_TOTAL
+                ):
+                    break
+                for _, doc in nearby:
+                    content = doc.page_content or ""
+                    if content in existing_texts or not _CLAUSE_START_RE.match(content):
+                        continue
+                    if lemmas <= extract_keywords(content):
+                        if _add_alias(doc):
+                            added_here += 1
+                        break
+
+        # 6b: backward — usage of a >=3-lemma defined term → defining chunk
+        if added_here < _CAP_MECH6_PER_PASSAGE and mech6_total < _CAP_MECH6_TOTAL:
+            src_aliases = _get_source_aliases(source)
+            if src_aliases:
+                p_lemmas = extract_keywords(p_text)
+                seg_map = _get_appendix_segments(source) if p_cid is not None else {}
+                p_seg = seg_map.get(p_cid) if p_cid is not None else None
+                for lemmas, def_doc, def_cid in src_aliases:
+                    if (
+                        added_here >= _CAP_MECH6_PER_PASSAGE
+                        or mech6_total >= _CAP_MECH6_TOTAL
+                    ):
+                        break
+                    if (
+                        def_doc.page_content == p_text
+                        or def_doc.page_content in existing_texts
+                    ):
+                        continue
+                    if p_seg is not None and def_cid is not None:
+                        def_seg = seg_map.get(def_cid)
+                        if def_seg not in (None, 0, p_seg):
+                            continue
+                    if lemmas <= p_lemmas:
+                        if _add_alias(def_doc):
+                            added_here += 1
+
+    t_mech6 = (
+        time.perf_counter() - t_start - t_mech1 - t_mech2 - t_mech3 - t_mech4 - t_mech5
+    )
     t_total = time.perf_counter() - t_start
     logger.info(
         "cross_ref.timing",
@@ -547,11 +705,20 @@ def expand_cross_references(
         mech3_s=round(t_mech3, 3),
         mech4_s=round(t_mech4, 3),
         mech5_s=round(t_mech5, 3),
+        mech6_s=round(t_mech6, 3),
         sources_fetched=len(_source_docs_cache),
-        added=mech1_total + mech2_total + mech3_total + mech4_total + mech5_total,
+        added=(
+            mech1_total
+            + mech2_total
+            + mech3_total
+            + mech4_total
+            + mech5_total
+            + mech6_total
+        ),
     )
     logger.debug("cross_ref.mech4_added", count=mech4_total)
     logger.debug("cross_ref.mech5_added", count=mech5_total)
+    logger.debug("cross_ref.mech6_added", count=mech6_total)
 
     # Insert bbox siblings right after their parent passage so they stay adjacent
     # in the ranked list and don't get pushed past the [:30] cutoff.
@@ -579,8 +746,9 @@ def expand_cross_references(
             if key not in emitted_bbox_siblings:
                 emitted_bbox_siblings.add(key)
                 result.append(sibling)
-    # Place bounded gap-fill hits before mech2 BM25 tail so [:30] keeps them.
+    # Place bounded gap-fill and legal-alias hits before mech2 BM25 tail so [:30] keeps them.
     result.extend(gap_extra)
+    result.extend(alias_extra)
     # Append remaining extra (mechanisms 1-3) at the end
     result.extend(extra)
     return result

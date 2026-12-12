@@ -639,3 +639,103 @@ def test_mech1_prefers_same_appendix_clause_over_earlier_appendix():
     added_cids = [p.get("chunk_id") for p in result if p.get("cross_ref")]
     assert 94 in added_cids
     assert 5 not in added_cids
+
+
+@pytest.mark.unit
+def test_mech6_forward_alias_pulls_next_clause_29n():
+    """Clause 9 defining '(далее - список лиц)' pulls clause 10 '10. В списке лиц указываются:'."""
+    from src.v7.cross_ref import expand_cross_references
+
+    anchor = {
+        "text": (
+            "9. Направление заполняется на основании утвержденного работодателем "
+            "списка лиц, поступающих на работу (далее - список лиц)."
+        ),
+        "chunk_id": 22,
+        "score": 0.72,
+        "metadata": {"source": "29н.pdf", "chunk_id": 22},
+    }
+    pool = [
+        Document(
+            page_content=anchor["text"],
+            metadata={"source": "29н.pdf", "chunk_id": 22},
+        ),
+        Document(
+            page_content="наименование медицинской организации и вид осмотра;",
+            metadata={"source": "29н.pdf", "chunk_id": 23},
+        ),
+        Document(
+            page_content="10. В списке лиц указываются: наименование профессии и вредные факторы.",
+            metadata={"source": "29н.pdf", "chunk_id": 26},
+        ),
+        Document(
+            page_content="11. Для прохождения осмотра представляется направление.",
+            metadata={"source": "29н.pdf", "chunk_id": 27},
+        ),
+    ]
+    backend = MagicMock()
+    backend.get_by_filter.return_value = pool
+
+    result = expand_cross_references(
+        [anchor],
+        backend,
+        query="список кандидатов для предварительного медосмотра",
+        bm25_fn=lambda *a, **k: [],
+    )
+    added_cids = [p.get("chunk_id") for p in result if p.get("cross_ref")]
+    assert 26 in added_cids
+    assert 23 not in added_cids
+
+
+@pytest.mark.unit
+def test_mech6_backward_alias_pulls_definition_1479():
+    """Clause 9 using 'объект защиты с массовым пребыванием людей' pulls its definition in clause 5."""
+    from src.v7.cross_ref import expand_cross_references
+
+    anchor = {
+        "text": (
+            "9. На объекте защиты с массовым пребыванием людей руководитель организации "
+            "обеспечивает проведение не реже 1 раза в полугодие практических тренировок."
+        ),
+        "chunk_id": 18,
+        "score": 0.75,
+        "metadata": {"source": "1479 ппр.pdf", "chunk_id": 18},
+    }
+    pool = [
+        Document(
+            page_content=(
+                "5. В отношении здания, в котором могут одновременно находиться 50 и более человек "
+                "(далее - объект защиты с массовым пребыванием людей), разрабатываются планы эвакуации."
+            ),
+            metadata={"source": "1479 ппр.pdf", "chunk_id": 12},
+        ),
+        Document(
+            page_content=anchor["text"],
+            metadata={"source": "1479 ппр.pdf", "chunk_id": 18},
+        ),
+    ]
+    backend = MagicMock()
+    backend.get_by_filter.return_value = pool
+
+    result = expand_cross_references(
+        [anchor],
+        backend,
+        query="периодичность тренировок по эвакуации",
+        bm25_fn=lambda *a, **k: [],
+    )
+    added_cids = [p.get("chunk_id") for p in result if p.get("cross_ref")]
+    assert 12 in added_cids
+
+
+@pytest.mark.unit
+def test_mech6_ignores_act_and_generic_aliases():
+    """Act aliases ('Федеральный закон № 123-ФЗ') and generic subjects ('руководитель организации') are skipped."""
+    from src.v7.cross_ref import _extract_defined_aliases
+
+    text = (
+        "В соответствии с законом (далее - Федеральный закон № 123-ФЗ) "
+        "директор (далее - руководитель организации) и граждане (далее - физические лица) "
+        "составляют перечень (далее - список лиц)."
+    )
+    aliases = [raw for raw, _ in _extract_defined_aliases(text)]
+    assert aliases == ["список лиц"]

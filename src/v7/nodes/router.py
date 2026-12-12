@@ -95,6 +95,7 @@ def router(state: RAGState) -> RAGState:
         "plan": plan,
         "retrieval_id": make_retrieval_id(q, validate_filters(filters)),
         "active_query": expand_query_with_glossary(q),
+        "expanded_queries": [],
         # State cleanup
         "clarify_message": None,
         "abstain_reason": None,

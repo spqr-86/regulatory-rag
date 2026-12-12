@@ -218,3 +218,38 @@ class TestUnchangedContract:
         assert attempt["stage"] == "complex"
         assert "metrics" in attempt and "attempt_plan" in attempt
         assert result["plan"]["rerank"] is True
+
+
+class TestExpandedQueriesReuse:
+    @pytest.mark.unit
+    def test_expanded_queries_enter_complex_pool_without_lifting_top_score(
+        self, monkeypatch
+    ):
+        """Reused expanded_queries from rag_simple bring in missed norms while top_score stays anchored."""
+        base_dense = [_passage("2464.md", i, score=0.41) for i in range(5)]
+        tk_gold = _passage("тк рф.pdf", 121, score=0.88)
+
+        def _vec(query, **kw):
+            if "уполномоченные лица" in query:
+                return [tk_gold]
+            return list(base_dense)
+
+        def _bm25(query, **kw):
+            if "уполномоченные лица" in query:
+                return [_bm25_passage("тк рф.pdf", 121)]
+            return []
+
+        monkeypatch.setattr(rc, "_vector_search", _vec)
+        monkeypatch.setattr(rc, "bm25_search", _bm25)
+        monkeypatch.setattr(rc, "_section_fetch_fn", None)
+        monkeypatch.setattr(rc, "_rerank_fn", None)
+
+        state = _make_state(
+            query="Может ли замгендиректора подписывать приказы по ОТ?",
+            expanded_queries=[
+                "осуществление прав и обязанностей работодателя уполномоченные лица"
+            ],
+        )
+        attempt = rag_complex(state)["retrieval_attempts"][0]
+        assert "тк рф.pdf#121" in _identities(attempt["passages"])
+        assert attempt["top_score"] == pytest.approx(0.41)

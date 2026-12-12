@@ -175,6 +175,7 @@ def rag_simple(state: RAGState, *, dependencies=None) -> RAGState:
     metrics["retrieval_type"] = "hybrid_rrf"
 
     return {
+        "expanded_queries": extra_queries,
         "retrieval_attempts": [
             RetrievalAttempt(
                 retrieval_id=rid,
