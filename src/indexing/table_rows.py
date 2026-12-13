@@ -2,7 +2,8 @@
 
 # ANCHOR: Docling tables + HybridChunker chunks -> chunks with numbered tables
 # re-serialized one row per chunk: section heading, parent row ("Пункт 18: ..."),
-# then the row cells. Page continuations of the same width are merged first, so a
+# then the row cells (empty cells of a partly filled row are marked, see _mark_empty).
+# Page continuations of the same width are merged first, so a
 # sub-row on the next page still finds its parent. Rows without a number in the
 # first column are kept as plain row blocks, so no table text is lost; short ones
 # join a neighbour row (lowercase start or footnote -> previous row, else -> next). Tables
@@ -107,6 +108,30 @@ def _pack(head: List[str], body: List[str], encoding: Any, budget: int) -> List[
     return ["\n".join(p) for p in parts]
 
 
+def _mark_empty(
+    texts: List[str], parent: List[str] | None, parent_id: str | None
+) -> List[str]:
+    """Mark empty data cells (column 3+) of a partly filled row instead of dropping them.
+
+    Dropping hid gaps: 29н п.18.2 has no periodicity, and the model never saw that.
+    A group row with no data at all ("18 | Управление ...") stays as is. When the
+    parent row has a value in that column ("в том числе" sub-rows), show it.
+    """
+    data = texts[2:]
+    if not any(data) or all(data):
+        return texts
+    marked = texts[:2]
+    for col, text in enumerate(data, start=2):
+        inherited = parent[col] if parent and col < len(parent) else ""
+        if text:
+            marked.append(text)
+        elif inherited:
+            marked.append(f"[в строке не указано; в пункте {parent_id}: {inherited}]")
+        else:
+            marked.append("[значение не указано]")
+    return marked
+
+
 def _group_units(group: List[Any], encoding: Any, budget: int) -> List[tuple]:
     """(row_id | None, text) units for one merged table, in table order."""
     units: List[tuple] = []
@@ -150,7 +175,7 @@ def _group_units(group: List[Any], encoding: Any, budget: int) -> List[tuple]:
         if parent and len(parent) > 1:
             head.append(f"Пункт {parent_id}: {parent[1]}")
         head.append(f"Колонка 1: {texts[0]}")
-        body = [t for t in texts[1:] if t]
+        body = [t for t in _mark_empty(texts, parent, parent_id)[1:] if t]
         if body:
             head.append(body.pop(0))
         units.extend((row_id, t) for t in _pack(head, body, encoding, budget))

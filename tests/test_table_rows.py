@@ -73,6 +73,51 @@ def test_sub_row_carries_parent_across_page_break():
     assert "bbox" not in row.metadata
 
 
+def _row_text(rows, row_id):
+    tables = [_table("#/tables/0", 1, rows)]
+    out = explicit_table_chunks(tables, [_chunk("t", ["#/tables/0"])])
+    return next(c for c in out if c.metadata.get("table_row_id") == row_id).page_content
+
+
+@pytest.mark.unit
+def test_empty_cell_of_filled_row_is_marked_in_place():
+    # 29н п.18.2: periodicity cell is empty in the official text, parent 18 has none.
+    rows = [
+        ["18", "Управление транспортом", "", "", ""],
+        ["18.1", "Категории A, B", "1 раз в 2 года", "Офтальмолог", "Визометрия"],
+        ["18.2", "Категории C, D", "", "Офтальмолог", "Визометрия"],
+    ]
+    lines = _row_text(rows, "18.2").splitlines()
+    i = lines.index("Категории C, D")
+    assert lines[i + 1 : i + 4] == [
+        "[значение не указано]",
+        "Офтальмолог",
+        "Визометрия",
+    ]
+
+
+@pytest.mark.unit
+def test_empty_cell_shows_parent_value_when_parent_has_one():
+    # 29н п.1.5.1 «в том числе»: periodicity is set once on the parent row 1.5.
+    rows = [
+        ["1.5", "Алюминий, в том числе:", "1 раз в год", "Дерматолог", "Спирометрия"],
+        ["1.5.1", "Катализаторы", "", "Офтальмолог", "Визометрия"],
+    ]
+    text = _row_text(rows, "1.5.1")
+    assert "[в строке не указано; в пункте 1.5: 1 раз в год]" in text
+    assert "[значение не указано]" not in text
+
+
+@pytest.mark.unit
+def test_group_row_without_data_gets_no_marks():
+    rows = [
+        ["18", "Управление транспортом", "", "", ""],
+        ["18.1", "Категории A, B", "1 раз в 2 года", "Офтальмолог", "Визометрия"],
+    ]
+    assert "не указано" not in _row_text(rows, "18")
+    assert "не указано" not in _row_text(rows, "18.1")
+
+
 @pytest.mark.unit
 def test_unnumbered_rows_of_numbered_table_are_kept():
     tables = [
@@ -211,6 +256,8 @@ def test_29n_has_parent_rows_and_loses_no_table_text():
     chunks = processor._process_docling_document(doc, "29н.pdf")
     by_row = {c.metadata.get("table_row_id"): c.page_content for c in chunks}
     assert "Пункт 18: " in by_row["18.1"]
+    assert "[значение не указано]" in by_row["18.2"]
+    assert "[в строке не указано; в пункте 1.5: 1 раз в год]" in by_row["1.5.1"]
     indexed = _words("\n".join(c.page_content for c in chunks))
     table_words = _words(
         "\n".join(cell.text for t in doc.tables for row in t.data.grid for cell in row)

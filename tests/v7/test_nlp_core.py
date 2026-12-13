@@ -169,6 +169,40 @@ class TestBM25Index:
             if r["bm25_score"] > 0:
                 assert r["score"] != r["bm25_score"]
 
+    @pytest.mark.unit
+    def test_numeral_words_match_digits(self):
+        """Small Russian numeral words and single digits match in BM25."""
+        corpus = [
+            {"chunk_id": "c1", "text": "срок не более пяти лет при проверке"},
+            {"chunk_id": "c2", "text": "иной порядок без указания длительности"},
+            {"chunk_id": "c3", "text": "инструкция по охране труда на предприятии"},
+            {"chunk_id": "c4", "text": "пожарная безопасность зданий и сооружений"},
+        ]
+        index = BM25Index(corpus)
+        results = index.search("срок истек 5 лет", top_k=4)
+        assert results[0]["chunk_id"] == "c1"
+        assert results[0]["bm25_score"] > 0
+
+    @pytest.mark.unit
+    def test_alphanumeric_clause_matches_base_number(self):
+        """Compact clause refs like 46в match base number 46 while keeping 342н exact."""
+        corpus = [
+            {
+                "chunk_id": "p60",
+                "text": "периодичность обучения в подпункте в пункта 46",
+            },
+            {"chunk_id": "c2", "text": "общие требования охраны труда работников"},
+            {"chunk_id": "c3", "text": "пожарная безопасность зданий и сооружений"},
+            {
+                "chunk_id": "c4",
+                "text": "медицинские осмотры и психиатрическое освидетельствование",
+            },
+        ]
+        index = BM25Index(corpus)
+        results = index.search("программа обучения 46в", top_k=4)
+        assert results[0]["chunk_id"] == "p60"
+        assert results[0]["bm25_score"] > 0
+
 
 # ─── rrf_merge ─────────────────────────────────────────────────────────────
 

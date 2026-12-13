@@ -1,0 +1,973 @@
+{
+  "evidence_version": "full-norm-evidence-v1",
+  "scope": "All indexed chunks and parsed norms in this frozen snapshot; not all future documents",
+  "snapshot_sha256": "d281c6b90b0b9ed709cf23c654e5bfe0617948a287b2c22b52f864f65feadddd",
+  "summary": {
+    "indexed_chunks": 12977,
+    "original_preserved": 5435,
+    "table_chunks_preserved": 3175,
+    "without_bound_parent": 229,
+    "sources": 19,
+    "titled_sources": 19,
+    "stored_norms_by_kind": {
+      "preamble": 19,
+      "item": 1794,
+      "appendix": 33,
+      "article": 687
+    },
+    "oversized_stored_norms": 21,
+    "unique_linked_norms": 2090,
+    "selector_eligible_linked_norms": 2014,
+    "paid_calls": 0
+  },
+  "sources": {
+    "1206.md": {
+      "indexed_chunks": 153,
+      "original_preserved": 22,
+      "table_chunks_preserved": 11,
+      "without_bound_parent": 1
+    },
+    "125-ФЗ.md": {
+      "indexed_chunks": 2086,
+      "original_preserved": 668
+    },
+    "1479 ппр.pdf": {
+      "indexed_chunks": 857,
+      "original_preserved": 398,
+      "without_bound_parent": 63,
+      "table_chunks_preserved": 58
+    },
+    "223н.pdf": {
+      "indexed_chunks": 648,
+      "original_preserved": 383,
+      "table_chunks_preserved": 230,
+      "without_bound_parent": 44
+    },
+    "236.md": {
+      "indexed_chunks": 1247,
+      "original_preserved": 1190,
+      "table_chunks_preserved": 1173,
+      "without_bound_parent": 2
+    },
+    "2464.md": {
+      "indexed_chunks": 738,
+      "original_preserved": 110,
+      "without_bound_parent": 3
+    },
+    "29н.pdf": {
+      "indexed_chunks": 555,
+      "original_preserved": 440,
+      "without_bound_parent": 18,
+      "table_chunks_preserved": 384
+    },
+    "342н.md": {
+      "indexed_chunks": 58,
+      "original_preserved": 19,
+      "without_bound_parent": 3
+    },
+    "426-ФЗ.pdf": {
+      "indexed_chunks": 329,
+      "original_preserved": 48
+    },
+    "696н.md": {
+      "indexed_chunks": 206,
+      "original_preserved": 190,
+      "table_chunks_preserved": 197
+    },
+    "766н.md": {
+      "indexed_chunks": 190,
+      "original_preserved": 46,
+      "without_bound_parent": 6,
+      "table_chunks_preserved": 25
+    },
+    "772н.md": {
+      "indexed_chunks": 117,
+      "original_preserved": 6,
+      "without_bound_parent": 1
+    },
+    "776н.pdf": {
+      "indexed_chunks": 796,
+      "original_preserved": 739,
+      "without_bound_parent": 26,
+      "table_chunks_preserved": 676
+    },
+    "782н.pdf": {
+      "indexed_chunks": 619,
+      "original_preserved": 351,
+      "table_chunks_preserved": 99,
+      "without_bound_parent": 45
+    },
+    "817н.pdf": {
+      "indexed_chunks": 825,
+      "original_preserved": 449,
+      "without_bound_parent": 15,
+      "table_chunks_preserved": 318
+    },
+    "О пожарной безопасности.pdf": {
+      "indexed_chunks": 342,
+      "original_preserved": 39,
+      "without_bound_parent": 1
+    },
+    "Статья 143 УК РФ.md": {
+      "indexed_chunks": 7
+    },
+    "Статья 5.27.1..pdf": {
+      "indexed_chunks": 15,
+      "original_preserved": 5
+    },
+    "тк рф.pdf": {
+      "indexed_chunks": 3189,
+      "original_preserved": 332,
+      "table_chunks_preserved": 4,
+      "without_bound_parent": 1
+    }
+  },
+  "oversized_norms": [
+    {
+      "source": "236.md",
+      "parent_id": "236.md::item:1.3:3",
+      "kind": "item",
+      "chars": 330329
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::appendix:1:77",
+      "kind": "appendix",
+      "chars": 100285
+    },
+    {
+      "source": "1206.md",
+      "parent_id": "1206.md::appendix::44",
+      "kind": "appendix",
+      "chars": 86078
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix::59",
+      "kind": "appendix",
+      "chars": 52212
+    },
+    {
+      "source": "817н.pdf",
+      "parent_id": "817н.pdf::item:7:121",
+      "kind": "item",
+      "chars": 25321
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:18:20",
+      "kind": "article",
+      "chars": 22226
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix:2:60",
+      "kind": "appendix",
+      "chars": 19882
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.1:8",
+      "kind": "item",
+      "chars": 19474
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.20:55",
+      "kind": "article",
+      "chars": 19336
+    },
+    {
+      "source": "223н.pdf",
+      "parent_id": "223н.pdf::item:10:274",
+      "kind": "item",
+      "chars": 18611
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.3:10",
+      "kind": "item",
+      "chars": 18284
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:12:12",
+      "kind": "article",
+      "chars": 16078
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:11:325",
+      "kind": "item",
+      "chars": 15922
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.16:51",
+      "kind": "article",
+      "chars": 15569
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.1:36",
+      "kind": "article",
+      "chars": 14685
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:20.2:26",
+      "kind": "article",
+      "chars": 14492
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.2:9",
+      "kind": "item",
+      "chars": 13685
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.4:11",
+      "kind": "item",
+      "chars": 13631
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:6:6",
+      "kind": "article",
+      "chars": 12509
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:17:19",
+      "kind": "article",
+      "chars": 12464
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:15:15",
+      "kind": "article",
+      "chars": 12375
+    }
+  ],
+  "forced_keep_linked_norms": [
+    {
+      "source": "1206.md",
+      "parent_id": "1206.md::appendix::43",
+      "chars": 444,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "1206.md",
+      "parent_id": "1206.md::appendix::44",
+      "chars": 86078,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:6:6",
+      "chars": 12509,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:12:12",
+      "chars": 16078,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:15:15",
+      "chars": 12375,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:17:19",
+      "chars": 12464,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:18:20",
+      "chars": 22226,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:20.2:26",
+      "chars": 14492,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.1:36",
+      "chars": 14685,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.16:51",
+      "chars": 15569,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "125-ФЗ.md",
+      "parent_id": "125-ФЗ.md::article:26.20:55",
+      "chars": 19336,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize"
+      ]
+    },
+    {
+      "source": "1479 ппр.pdf",
+      "parent_id": "1479 ппр.pdf::item:458:452",
+      "chars": 1696,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "1479 ппр.pdf",
+      "parent_id": "1479 ппр.pdf::appendix:2:455",
+      "chars": 1247,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "1479 ппр.pdf",
+      "parent_id": "1479 ппр.pdf::appendix:3:458",
+      "chars": 2139,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "1479 ппр.pdf",
+      "parent_id": "1479 ппр.pdf::appendix::473",
+      "chars": 2342,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "1479 ппр.pdf",
+      "parent_id": "1479 ппр.pdf::appendix:7:474",
+      "chars": 3274,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "1479 ппр.pdf",
+      "parent_id": "1479 ппр.pdf::item:1:475",
+      "chars": 223,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "1479 ппр.pdf",
+      "parent_id": "1479 ппр.pdf::item:2:476",
+      "chars": 4036,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "223н.pdf",
+      "parent_id": "223н.pdf::appendix:2:57",
+      "chars": 1885,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "223н.pdf",
+      "parent_id": "223н.pdf::item:10:274",
+      "chars": 18611,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "236.md",
+      "parent_id": "236.md::item:1.3:3",
+      "chars": 330329,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::item:6:8",
+      "chars": 471,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::item:11:14",
+      "chars": 2131,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix::59",
+      "chars": 52212,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "29н.pdf",
+      "parent_id": "29н.pdf::appendix:2:60",
+      "chars": 19882,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3:3",
+      "chars": 656,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.4:7",
+      "chars": 4011,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.1:8",
+      "chars": 19474,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.2:9",
+      "chars": 13685,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.3:10",
+      "chars": 18284,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:3.4:11",
+      "chars": 13631,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:4.1:12",
+      "chars": 343,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "696н.md",
+      "parent_id": "696н.md::item:4.2:13",
+      "chars": 523,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "766н.md",
+      "parent_id": "766н.md::appendix:1:85",
+      "chars": 906,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "766н.md",
+      "parent_id": "766н.md::appendix:2:86",
+      "chars": 2274,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "766н.md",
+      "parent_id": "766н.md::appendix:3:87",
+      "chars": 1385,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "766н.md",
+      "parent_id": "766н.md::appendix:4:88",
+      "chars": 983,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::appendix:1:77",
+      "chars": 100285,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:2.1:85",
+      "chars": 145,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:3.3:114",
+      "chars": 696,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:4.5:116",
+      "chars": 307,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:5.8:127",
+      "chars": 327,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:7.1:130",
+      "chars": 84,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:7.7:136",
+      "chars": 422,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:8.4:144",
+      "chars": 279,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:10.4:161",
+      "chars": 407,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:11.4:162",
+      "chars": 395,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:12.1:164",
+      "chars": 347,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:14.7:173",
+      "chars": 2667,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:41.1:174",
+      "chars": 166,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:42.6:180",
+      "chars": 99,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "776н.pdf",
+      "parent_id": "776н.pdf::item:42.7:181",
+      "chars": 2845,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:3:3",
+      "chars": 520,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::appendix:1:314",
+      "chars": 2694,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:3:317",
+      "chars": 199,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:4:318",
+      "chars": 674,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:5:319",
+      "chars": 458,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:6:320",
+      "chars": 425,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:7:321",
+      "chars": 172,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:11:325",
+      "chars": 15922,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:1:327",
+      "chars": 783,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::appendix:10:330",
+      "chars": 5533,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::appendix:11:331",
+      "chars": 3893,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::item:3:334",
+      "chars": 1187,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::appendix:12:335",
+      "chars": 2647,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::appendix:14:337",
+      "chars": 2327,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "782н.pdf",
+      "parent_id": "782н.pdf::appendix:15:338",
+      "chars": 3673,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "817н.pdf",
+      "parent_id": "817н.pdf::appendix:1:114",
+      "chars": 522,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "817н.pdf",
+      "parent_id": "817н.pdf::item:1:115",
+      "chars": 221,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "817н.pdf",
+      "parent_id": "817н.pdf::item:7:121",
+      "chars": 25321,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "oversize",
+        "table_parent"
+      ]
+    },
+    {
+      "source": "817н.pdf",
+      "parent_id": "817н.pdf::item:8:122",
+      "chars": 428,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "817н.pdf",
+      "parent_id": "817н.pdf::item:9:123",
+      "chars": 9214,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "тк рф.pdf",
+      "parent_id": "тк рф.pdf::article:59:65",
+      "chars": 5493,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "тк рф.pdf",
+      "parent_id": "тк рф.pdf::article:65:74",
+      "chars": 4525,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "тк рф.pdf",
+      "parent_id": "тк рф.pdf::article:72.1:84",
+      "chars": 1479,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    },
+    {
+      "source": "тк рф.pdf",
+      "parent_id": "тк рф.pdf::article:127:141",
+      "chars": 1036,
+      "selector_eligible": false,
+      "keep_reasons": [
+        "table_parent"
+      ]
+    }
+  ],
+  "limitations": [
+    "Full norm means stored parser output; this does not certify source extraction or legal completeness",
+    "Unbound originals and table rows are preserved and bypass relevance filtering",
+    "Oversized norms are not split or clipped; they bypass filtering and may exceed the generation budget",
+    "No Jev scores or answer quality measured by this audit"
+  ],
+  "missing_titles": {}
+}

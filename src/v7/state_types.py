@@ -180,6 +180,7 @@ class RAGState(TypedDict, total=False):
     plan: RetrievalPlan
     retrieval_id: str
     active_query: str
+    expanded_queries: List[str]
     retrieval_attempts: Annotated[List[RetrievalAttempt], operator.add]
     llm_usage: Annotated[
         List[dict], operator.add

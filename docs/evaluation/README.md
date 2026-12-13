@@ -10,6 +10,9 @@ evidence is weak. Current production values live in
 - **Per-experiment decision memos:** [experiments/](./experiments/)
 - **How to reproduce a run:** [how-to/run-evaluation.md](../how-to/run-evaluation.md)
 - **Metric definitions and report format:** [reference/evaluation.md](../reference/evaluation.md)
+- **Unified normative eval (18.10.2026):** [approved design](../spec-unified-eval.html),
+  [implementation and validation](../design/2026-10-18-unified-eval-plan.md). The new
+  binary metrics form a separate series; groundedness alignment/baseline remain pending.
 
 ## What is measured
 
@@ -19,7 +22,7 @@ a missing chunk or from a bad decision over a good chunk.
 
 | Layer | Question | Dataset | Metrics | Runner |
 |---|---|---|---|---|
-| Generation | Is the answer correct, grounded, and does it refuse when it should? | 56-question golden set | correctness, faithfulness, relevance, OOS abstain, false-sufficiency, cost, latency | `eval/run_v7_eval.py` |
+| Generic normative Q&A | Is the answer correct, grounded, and does it refuse when it should? | Verified rows of the golden CSV | binary correctness, groundedness, citations, premise correction, OOS, retrieval coverage, reliability/cost/latency | `eval/ls/run.py` (legacy CLI delegates) |
 | Retrieval | Is the right chunk in the top-k? | 90 practitioner questions (headline), 133 dev questions | Hit Rate@k, MRR, p50/p95 latency | `eval/run_retrieval_eval.py` |
 | Routing | Are escalate/answer decisions safe? | 43 reviewed questions, no judge | escalation rate, coverage, critical misses | `eval/triage_calibration.py` |
 | Unit-scoped Q&A | Are object facts applied correctly, or is a norm's threshold used on the wrong quantity? | 9-question pair set, 4-question trap set | expected status match, required sub-answers, forbidden conclusions | `eval/run_object_profile_pair.py` + `eval/score_object_profile_run.py` |
@@ -28,6 +31,17 @@ Pipeline cost is measured per query from provider token usage (`src/v7/usage.py`
 `eval/pricing.py`), not estimated from a constant, and is reported next to quality.
 
 ## Headline results
+
+### End-to-end compliance Q&A — `1otruda` 26-act corpus (`build-x7y10jem`, 2026-12-12)
+
+Fresh stratified practitioner benchmark (`127` raw → `49` dev, `48` SHA-256 frozen held-out, `7` `external_only` out-of-corpus), manual legal review, `deepseek/deepseek-v4.1-flash` (`effort=low`), `generate_answer=v13`, `query_expand=v4`, `parent_context=rule` v4. Full memo: [experiments/2026-12-12-1otruda-eval.md](./experiments/2026-12-12-1otruda-eval.md).
+
+| Split | Cases | PASS | PARTIAL | FAIL | Errors / False abstain | Cost / query | p50 latency |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `dev` baseline | 49 | 34 (69.4%) | 7 (14.3%) | 8 (16.3%) | 0 / 0 | $0.0044 | 20.3 s |
+| `dev` v2 | 49 | 41 (83.7%) | 7 (14.3%) | 1 (2.0%) | 0 / 0 | $0.0039 | 17.4 s |
+| **Frozen `held-out`** | **48** | **44 (91.7%)** | **3 (6.2%)** | **1 (2.1%)** | **0 / 0** | **$0.0039** | **15.9 s** |
+| `external_only` (absent NPA) | 7 | 6/7 refusal + 1/7 safe general norm w/ caveat | — | 0 hallucinations | 0 / 0 | $0.0031 | 11.5 s |
 
 ### Generation — 56-question golden set, judge `gpt-4o`
 

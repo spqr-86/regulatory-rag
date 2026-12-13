@@ -35,6 +35,7 @@ tiktoken  # table row budget (src/indexing/table_rows.py)
 streamlit
 
 # Config & utils
+httpx  # TypeSafe/Jev experimental HTTP client
 tenacity
 pydantic
 pydantic-settings

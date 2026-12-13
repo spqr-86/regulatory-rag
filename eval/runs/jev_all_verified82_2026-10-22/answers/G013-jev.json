@@ -1,0 +1,83 @@
+{
+  "case_id": "G013",
+  "arm": "jev",
+  "status": "answered",
+  "generation_calls": 1,
+  "answer": "Вывод: Да, может. На микропредприятии проверка знания работником требований охраны труда может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда [Фрагмент 1, 2464 п.101].\n\nОбоснование: Пункт 101 прямо устанавливает: «Проверка знания работником требований охраны труда на микропредприятии может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда» [Фрагмент 1, 2464 п.101]. Также в п. 44 упоминается «лицо, назначенное на микропредприятии работодателем для проведения проверки знания требований охраны труда в соответствии с пунктом 101 настоящих Правил» [Фрагмент 7, 2464 п.44].\n\nПервоисточники: 2464.md (п. 101, п. 44).",
+  "finish_reason": "stop",
+  "elapsed_sec": 3.3999131390010007,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 4512,
+    "completion_tokens": 646,
+    "reasoning_tokens": 416,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.0009233868
+  },
+  "provider_cost_usd": 0.0009233868,
+  "prompt_sha256": "554bf49ceeae03fdae085050ad2695c9c56ac14702d8b7db772a63642111e5fc",
+  "response": {
+    "content": "Вывод: Да, может. На микропредприятии проверка знания работником требований охраны труда может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда [Фрагмент 1, 2464 п.101].\n\nОбоснование: Пункт 101 прямо устанавливает: «Проверка знания работником требований охраны труда на микропредприятии может осуществляться лицом, назначенным работодателем, без формирования комиссии по проверке знания требований охраны труда» [Фрагмент 1, 2464 п.101]. Также в п. 44 упоминается «лицо, назначенное на микропредприятии работодателем для проведения проверки знания требований охраны труда в соответствии с пунктом 101 настоящих Правил» [Фрагмент 7, 2464 п.44].\n\nПервоисточники: 2464.md (п. 101, п. 44).",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 646,
+        "prompt_tokens": 4512,
+        "total_tokens": 5158,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 416,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 2754,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.0009233868,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.0009233868,
+          "upstream_inference_prompt_cost": 0.0003807468,
+          "upstream_inference_completions_cost": 0.00054264
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668270-3EV7xJfxJcNM5E5bz1Z1",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635a-fe57-74b3-9dfd-b8ccdd7ab234-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 4512,
+      "output_tokens": 646,
+      "total_tokens": 5158,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 2754,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 416
+      }
+    }
+  }
+}

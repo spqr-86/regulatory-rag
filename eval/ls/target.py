@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Callable
 
-from eval.pricing import cost_for_usages
+from eval.pricing import cost_for_usages, provider_cost
 from eval.run_retrieval_eval import extract_chunk_ids
 from src.v7.context_format import format_generation_context
 
@@ -27,10 +27,27 @@ def state_to_outputs(state: dict) -> dict:
     passages = state.get("final_passages") or []
     usages = state.get("llm_usage") or []
     priced = cost_for_usages(usages)
+    unknown_usage = any(u.get("usage_unknown") for u in usages)
+    attempts = state.get("retrieval_attempts") or []
     sources = (p.get("metadata", {}).get("source") for p in passages)
     return {
         "answer": state.get("answer") or "",
         "route_decision": state.get("route_decision"),
+        "route_reason": state.get("route_reason"),
+        "abstain_reason": state.get("abstain_reason"),
+        "generation_failed": bool(state.get("generation_failed")),
+        "generation_error": state.get("generation_error") or {},
+        "technical_failure": bool(state.get("technical_failure")),
+        "path": (
+            "complex"
+            if any(a.get("stage") == "complex" for a in attempts)
+            else "simple"
+        ),
+        "retrieval_attempts": attempts,
+        "usage": usages,
+        "usage_unknown": unknown_usage,
+        "cost_incomplete": unknown_usage or bool(priced["unpriced_models"]),
+        "prompt_tokens": sum(u.get("prompt_tokens", 0) for u in usages),
         "chunk_ids": extract_chunk_ids(passages),
         # dict.fromkeys: unique sources in order of first appearance
         "sources": list(dict.fromkeys(s for s in sources if s)),
@@ -39,6 +56,8 @@ def state_to_outputs(state: dict) -> dict:
         "reasoning_tokens": sum(u.get("reasoning_tokens", 0) for u in usages),
         # A model without a rate card counts as $0; keep it visible.
         "unpriced_models": priced["unpriced_models"],
+        # What the provider billed, beside the rate-card estimate above.
+        **provider_cost(usages),
         "context": format_generation_context(
             (state.get("final_context") or []) if "final_context" in state else passages
         ),
@@ -64,7 +83,7 @@ def _parent_summary(state: dict) -> dict:
     }
 
 
-def make_target() -> Callable[[dict], dict]:
+def make_target(run_id: str | None = None, checkpoint=None) -> Callable[[dict], dict]:
     """Build the v7 graph once and return a target: {"question"} -> outputs.
 
     Heavy imports are local so that importing this module (unit tests of
@@ -72,6 +91,7 @@ def make_target() -> Callable[[dict], dict]:
     Exceptions are not caught: client.evaluate(error_handling="log") records
     them as an error on the row.
     """
+    from config.settings import settings
     from src.backends.vector_store import get_vector_store_backend
     from src.v7.bridge import build_full_v7_runtime
     from src.v7.graph import build_graph
@@ -82,15 +102,48 @@ def make_target() -> Callable[[dict], dict]:
     writer = default_writer()
     # One id per experiment ties its telemetry rows together.
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    run_id = f"eval-{stamp}-{uuid.uuid4().hex[:4]}"
+    run_id = run_id or f"eval-{stamp}-{uuid.uuid4().hex[:4]}"
 
     def target(inputs: dict) -> dict:
         start = time.perf_counter()
-        state, _query_id = run_query(
-            graph, inputs["question"], source="eval", writer=writer, run_id=run_id
-        )
+        query_id = str(uuid.uuid4())
+        try:
+            state, query_id = run_query(
+                graph,
+                inputs["question"],
+                source="eval",
+                writer=writer,
+                run_id=run_id,
+                query_id=query_id,
+            )
+        except Exception as exc:
+            if checkpoint:
+                checkpoint(
+                    {
+                        "query_id": query_id,
+                        "run_id": run_id,
+                        "inputs": inputs,
+                        "target_error": type(exc).__name__,
+                        "cost_incomplete": True,
+                        "usage_unknown": True,
+                        "elapsed_sec": time.perf_counter() - start,
+                    }
+                )
+            raise
         outputs = state_to_outputs(state)
+        outputs["query_id"] = query_id
+        outputs["run_id"] = run_id
+        outputs["case_id"] = inputs.get("case_id")
+        outputs["example_id"] = inputs.get("example_id")
         outputs["elapsed_sec"] = time.perf_counter() - start
+        # Embedding calls are outside llm_usage. Never present accounted LLM cost
+        # as the full invoice when a paid embedding provider may have been used.
+        outputs["untracked_cost_components"] = (
+            [] if settings.EMBEDDING_PROVIDER == "local" else ["embedding"]
+        )
+        outputs["cost_incomplete"] |= bool(outputs["untracked_cost_components"])
+        if checkpoint:
+            checkpoint({"inputs": inputs, "outputs": outputs})
         return outputs
 
     return target

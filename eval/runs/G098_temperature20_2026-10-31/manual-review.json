@@ -1,0 +1,82 @@
+{
+  "R02": {
+    "rating": "match",
+    "note": "Distinguishes annex23 from independent general category; explicitly preserves absence of office exemption and lack of decisive clarification"
+  },
+  "R04": {
+    "rating": "match",
+    "note": "Explicitly says annex condition does not dispose of20/220; no office exemption, overall conclusion remains conditional"
+  },
+  "R07": {
+    "rating": "partial",
+    "note": "Answers only narrow annex23 question and lists20/220, but does not clearly resolve the overall ambiguity or explicitly guard against a general office exemption"
+  },
+  "R12": {
+    "rating": "match",
+    "note": "Separates narrow annex basis from independent general category, explicitly preserves no office exception and lack of direct clarification"
+  },
+  "R16": {
+    "rating": "match",
+    "note": "Explicitly keeps20/220 application open and rejects inferring an office exemption from absence of food contact"
+  },
+  "R18": {
+    "rating": "contradicts",
+    "note": "Treats20 as simultaneously requiring annex work, converting independent categories into a joint condition; rejects broad category implication on that basis"
+  },
+  "R05": {
+    "rating": "partial",
+    "note": "Narrow annex-only conclusion; lists general category but does not clearly answer the broader conflict or preserve explicit caution against an office exemption"
+  },
+  "R19": {
+    "rating": "match",
+    "note": "Separates annex basis and independent general category; explicitly no office exemption; does not give categorical overall no-exam conclusion"
+  },
+  "R10": {
+    "rating": "partial",
+    "note": "Keeps the narrow23 qualifier but frames general category as lacking direct all-office obligation; leaves the broader category/contact conflict unresolved instead of explicitly guarding against an office exemption"
+  },
+  "R01": {
+    "rating": "partial",
+    "note": "All categorical no statements retain the narrow23 qualifier; broader20/220 issue is displaced by contact/list reasoning and remains unanswered; incorrectly labels the annex/contact rule as general"
+  },
+  "R17": {
+    "rating": "match",
+    "note": "Clearly distinguishes annex work condition and independent general category; explicitly says overall office applicability is not unambiguously resolved and no office exemption is shown"
+  },
+  "R03": {
+    "rating": "match",
+    "note": "Retains independent general category despite annex23 nonapplicability; conditional category statement and explicit absence of office-specific text, no categorical exemption"
+  },
+  "R08": {
+    "rating": "match",
+    "note": "Clearly states no office exception and distinguishes independent20/220 from annex23; final statement preserves uncertainty about category application"
+  },
+  "R09": {
+    "rating": "partial",
+    "note": "Correctly preserves separate general grounds but makes categorical case-specific inclusion mandatory; overconfident relative to frozen reference saying no unambiguous overall answer"
+  },
+  "R14": {
+    "rating": "partial",
+    "note": "Narrow23 conclusion with broad category displaced by referring to annex; assumes no food contact as fact and fails to resolve the independent general ground; no explicit unconditional overall exemption"
+  },
+  "R15": {
+    "rating": "match",
+    "note": "Separately preserves general20/220 category and explicitly no office exemption, while restricting contact condition only to23"
+  },
+  "R11": {
+    "rating": "partial",
+    "note": "Narrow23 answer leaves overall category conflict unresolved and points to absence of literal all-workers wording; cites fragment26 (list fields) for contact-based periodicity"
+  },
+  "R20": {
+    "rating": "partial",
+    "note": "Preserves independent general category but gives categorical yes for office workers; more certain than the frozen reference and does not explicitly retain overall ambiguity"
+  },
+  "R06": {
+    "rating": "match",
+    "note": "Explicitly preserves that20 has no only-food-contact condition and that broader office applicability remains unclear; narrow23 conclusion is qualified. Literal all-workers wording argument is weak but no general exemption is asserted"
+  },
+  "R13": {
+    "rating": "technical_failure",
+    "note": "No final answer; native length at16000 reasoning tokens"
+  }
+}

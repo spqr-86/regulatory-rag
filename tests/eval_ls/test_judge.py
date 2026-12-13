@@ -61,6 +61,19 @@ def test_quote_matches_ignoring_case_and_line_breaks():
     assert parse_verdict(json.dumps(payload), ANS)["correct"] is True
 
 
+def test_quote_matches_ignoring_missing_space():
+    # G097 rejudge 19.10: the judge copied "от 28.01.2021" as "от28.01.2021".
+    payload = verdict([fact("present", "по п.23 Правил")])
+    assert parse_verdict(json.dumps(payload), ANS)["correct"] is True
+
+
+def test_quote_with_ellipsis_still_rejected():
+    # Stitched quotes are not verbatim (G065): whitespace is the only slack.
+    payload = verdict([fact("present", "не менее 2 смен ... Правил")])
+    with pytest.raises(ValueError):
+        parse_verdict(json.dumps(payload), ANS)
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -192,6 +205,33 @@ def test_judge_format_error_scores_none():
     )
     assert r["correctness"]["score"] is None and r["forbidden_claim"]["score"] is None
     assert r["correctness"]["comment"].startswith("judge_format_error")
+    assert llm.calls == 2
+
+
+class SequenceLLM(FakeLLM):
+    """Returns the payloads in turn."""
+
+    def __init__(self, *payloads):
+        super().__init__(None)
+        self.payloads = list(payloads)
+
+    def invoke(self, messages, *_a, **_kw):
+        self.payload = self.payloads[self.calls]
+        return super().invoke(messages)
+
+
+def test_judge_format_error_is_asked_again_once():
+    llm = SequenceLLM({"reasoning": "без вердикта"}, verdict(reasoning="ок"))
+    r = _by_key(
+        make_correctness_evaluator(llm)({"question": "q"}, {"answer": ANS}, REF)
+    )
+    assert r["correctness"]["score"] == 1 and llm.calls == 2
+
+
+def test_valid_verdict_is_not_asked_again():
+    llm = FakeLLM(verdict())
+    make_correctness_evaluator(llm)({"question": "q"}, {"answer": ANS}, REF)
+    assert llm.calls == 1
 
 
 def test_reference_without_legal_as_of_still_judged():

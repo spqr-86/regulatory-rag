@@ -13,14 +13,12 @@ problems come from daily compliance work.
 [![CI](https://github.com/spqr-86/regulatory-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/spqr-86/regulatory-rag/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Retrieval HR@12 **0.81** / MRR **0.50** on 90 practitioner questions never used for tuning ·
-out-of-scope abstain **7 / 7** · faithfulness **0.974** (LLM judge, answer vs retrieved sources) ·
-p50 **9.5 s** · **$0.0021 / query**.
+Frozen held-out compliance Q&A **44 / 48 PASS (91.7%, 1 FAIL)** across 26 Russian OHS & fire-safety acts ·
+out-of-corpus hallucination **0 / 7** (`6/7` direct refusal + `1/7` safe general norm with caveat) ·
+OOS abstain **7 / 7** · retrieval HR@12 **0.81** / MRR **0.50** (90 practitioner questions) ·
+p50 **15.9 s** · **$0.0039 / query** ([eval memo](./docs/evaluation/experiments/2026-12-12-1otruda-eval.md)).
 
-**No current end-to-end correctness score:** the [28 September legal audit](./docs/evaluation/golden-set-audit-2026-09-28.md)
-found 15 incorrect and 21 ambiguous references in the generation golden set, so the earlier
-correctness score is withdrawn as a quality claim. A new baseline is pending source
-verification, corpus refresh and re-evaluation.
+*(Historical note: the 23 September 8.09/10 golden-set score was withdrawn after the [28 September legal audit](./docs/evaluation/golden-set-audit-2026-09-28.md) and replaced by the refreshed 26-act corpus and frozen `1otruda` benchmark above.)*
 
 📖 [Evaluation report](./docs/evaluation/README.md) · [FACTS](./docs/reference/FACTS.md) ·
 [design decisions](./docs/explanation/design-decisions.md) · [all docs](./docs/README.md) ·
@@ -85,23 +83,19 @@ flowchart TD
 
 ## Metrics
 
-The generation figures below are from the 23 September run on the superseded reference key.
+Current verified end-to-end metrics (2026-12-12, 26-act snapshot `build-x7y10jem`, DeepSeek V4.1 Flash `effort=low`, manual legal review — [memo](./docs/evaluation/experiments/2026-12-12-1otruda-eval.md)):
 
 | Metric | Value | Measured on |
 |---|---|---|
-| Retrieval HR@5 / HR@12 / MRR (hybrid) | 0.63 / 0.81 / 0.50 | 90 practitioner questions |
-| In-scope correctness | 8.09 / 10 — withdrawn, old key | 43 in-scope questions; agreement with the audited key, not legal accuracy |
-| Faithfulness | 0.974 | 56-question golden set |
-| Answer relevance | 0.853 | 56-question golden set (target >0.85) |
-| OOS abstain rate | 1.00 | 7 out-of-scope questions |
-| False-sufficiency rate | 7.1% | simple-path answers the judge scored < 5/10 (target <10%) |
-| Latency p50 / p95 | 9.5 / 25.9 s | per query, end to end |
-| Cost / query | $0.0021 ($0.11 / run) | provider token usage, `src/pricing.py` rate card |
+| End-to-end PASS / PARTIAL / FAIL (frozen) | **44 / 3 / 1 (91.7% PASS)** | `1otruda` frozen `held-out` (48 practitioner Q&A, SHA-256 locked, never tuned on) |
+| End-to-end PASS / PARTIAL / FAIL (dev) | **41 / 7 / 1 (83.7% PASS)** | `1otruda` `dev` (49 cases; up from 34/49 baseline, 8→1 FAIL) |
+| Out-of-corpus honesty (absent NPA) | **0 / 7 hallucinations** | `external_only` (7 cases; 6 direct refusals + 1 safe general norm w/ caveat) |
+| OOS abstain rate | **7 / 7 (1.00)** | `verified-82` out-of-scope subset (per-doc domain gate) |
+| Retrieval HR@5 / HR@12 / MRR (hybrid) | 0.63 / 0.81 / 0.50 | 90 practitioner questions (pre-K2-v2 backbone baseline) |
+| Latency p50 | **15.9 s** (`held-out`) | per query, end to end (simple 75% / complex 25%) |
+| Cost / query | **$0.0039** (`$0.188` / 48) | provider token usage, `src/pricing.py` rate card |
 
-*False-sufficiency* is the share of fast-path answers the judge then scored below 5/10 — "how
-often did the fast path release something weak", not a hallucination rate. Generation numbers
-are judge-dependent (±0.25 run to run); denominators and the full comparison with earlier runs:
-[evaluation report](./docs/evaluation/README.md).
+*(Historical 23 September golden-set numbers on the superseded key are kept in [evaluation report](./docs/evaluation/README.md) and [FACTS](./docs/reference/FACTS.md).)*
 
 **What the measurements showed**
 ([experiments](./docs/evaluation/experiments/README.md)):

@@ -1,0 +1,23 @@
+{
+  "head": "db4ce3c441f80d9267b96042fc8ee80474a6dd92",
+  "scope": "Offline analysis artifacts only; no runtime/source implementation changes",
+  "deterministic_replay": "passed: existing source-audit.json matched byte for byte",
+  "page_inventory": 191,
+  "manually_viewed_pages": 19,
+  "render_files": 19,
+  "exact_witnesses_passed": 6,
+  "stale_source_rejected": true,
+  "stale_ir_rejected": true,
+  "G009_complete_and_partial_context_checks": "passed",
+  "paid_journals_matching_git_index": 228,
+  "additional_journal_files": 0,
+  "black_py313": "passed",
+  "ruff": "passed",
+  "check_docs_ci": "passed",
+  "git_diff_check": "passed",
+  "tracked_file_diff": "empty",
+  "full_test_gate": "not rerun: runtime and source implementation unchanged",
+  "paid_calls": 0,
+  "row_replacement_ready": false,
+  "original_protection_retained": true
+}

@@ -1,0 +1,18 @@
+{
+  "case_id": "G098",
+  "source_outputs_sha256": "931a9b30437547f8f39f742ea622eb6786a6a72159f4bbba32a8427ea47800ff",
+  "template_sha256": "60cbc0ad04388c3564cd396b215509dce91e5f855f571737bd66bbc0b0f2aa1d",
+  "context_sha256": "d796fcd8af5267d6368d97ff7cd15eb0dbe13aff5cb06f7e715e11250f13430d",
+  "prompt_sha256": "914bced71625ca447479c6dd56324ab3472eb216e808f86c61e065b654d11459",
+  "context_chars": 38164,
+  "prompt_chars": 46861,
+  "calls_per_arm": 1,
+  "order": [
+    "low",
+    "off"
+  ],
+  "transport_retries": 0,
+  "timeout_sec": 120,
+  "cap": 16000,
+  "only_request_difference": "extra_body.reasoning"
+}

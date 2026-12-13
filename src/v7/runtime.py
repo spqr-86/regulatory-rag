@@ -21,6 +21,7 @@ class V7Runtime:
     vector_search: Callable = empty_search
     complex_vector_search: Callable | None = None
     bm25_search: Callable = empty_search
+    catalog_search: Callable | None = None
     expand: Callable | None = None
     rerank: Callable | None = None
     section_fetch: Callable | None = None
@@ -49,6 +50,7 @@ def _capture_legacy_runtime() -> V7Runtime:
         vector_search=rag_simple._vector_search,
         complex_vector_search=rag_complex._vector_search,
         bm25_search=index.search if index is not None else empty_search,
+        catalog_search=rag_simple._catalog_search,
         expand=rag_simple._expand_fn,
         rerank=rag_complex._rerank_fn,
         section_fetch=rag_complex._section_fetch_fn,

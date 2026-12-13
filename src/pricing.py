@@ -27,6 +27,8 @@ PRICE_PER_1M = {
     # discount $0.12/$0.48, most common undiscounted base $0.30/$1.20). Peak hours
     # (01:00-04:00, 06:00-10:00 UTC weekdays) double this rate; not modeled here.
     "deepseek/deepseek-v4.1-flash": {"input": 0.15, "output": 0.60},
+    # OpenRouter listing checked 18.10.2026 (groundedness judge); recheck before cost claims.
+    "deepseek/deepseek-v4-pro": {"input": 0.209, "output": 0.418},
 }
 
 
@@ -73,6 +75,29 @@ def cost_for_usages(usages: Iterable[dict]) -> dict:
         total += u.get("prompt_tokens", 0) / 1_000_000 * rate["input"]
         total += u.get("completion_tokens", 0) / 1_000_000 * rate["output"]
     return {"cost_usd": total, "unpriced_models": unpriced}
+
+
+def provider_cost(usages: Iterable[dict]) -> dict:
+    """Sum the cost the provider reported per call (OpenRouter ``token_usage.cost``).
+
+    The rate card above is a reference price; the provider bills by route, cache and
+    reasoning, and for deepseek-v4-pro it ran several times above the card (21.10.2026).
+    A call that reached the provider without a reported cost is counted in
+    ``provider_cost_missing``; a skipped call (zero tokens, usage known) is not a call.
+    """
+    total = 0.0
+    missing = 0
+    for u in usages:
+        cost = u.get("provider_cost_usd")
+        if cost is not None:
+            total += cost
+        elif (
+            u.get("usage_unknown")
+            or u.get("prompt_tokens")
+            or u.get("completion_tokens")
+        ):
+            missing += 1
+    return {"provider_cost_usd": total, "provider_cost_missing": missing}
 
 
 def percentile(values: Sequence[float], p: float) -> float:

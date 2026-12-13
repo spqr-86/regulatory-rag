@@ -65,6 +65,12 @@ def test_success_builds_separate_validated_snapshot(env):
     assert (Path(snapshot) / "snapshot-report.json").is_file()
     assert (env[1] / "sentinel").read_text() == "old index"
     assert store.create.call_args.kwargs["path"] == str(snapshot)
+    report = json.loads((snapshot / "snapshot-report.json").read_text())
+    structure = json.loads((snapshot / "evidence-structure.json").read_text())
+    assert structure["documents"][0]["source"] == "a.md"
+    assert report["evidence_structure"]["documents"] == 1
+    # Unknown structure remains available as indexed original evidence.
+    assert report["evidence_structure"]["needs_review"] == 1
 
 
 def test_missing_document_blocks_build(env):
@@ -250,3 +256,69 @@ def test_source_changed_during_parsing_rejected(env):
         with pytest.raises(index.IndexingError, match="changed"):
             index.main()
     backend.assert_not_called()
+
+
+def test_snapshot_automatically_binds_parent_sidecar_and_structure(env):
+    import sqlite3
+
+    import index
+    from src.indexing.parent_context import ParentSidecar, snapshot_hash
+
+    body = "1. Работодатель соблюдает правило, кроме указанного исключения."
+    (env[0] / "a.md").write_text("# Порядок работы\n" + body)
+    chunk = Document(page_content=body, metadata={"source": "a.md", "chunk_id": 0})
+    store = MagicMock()
+    store.count.return_value = 1
+    store.iter_all_documents.return_value = iter(
+        [{"text": body, "metadata": chunk.metadata}]
+    )
+
+    def create(chunks, *, path):
+        with sqlite3.connect(Path(path) / "chroma.sqlite3") as con:
+            con.execute(
+                "create table embedding_metadata(id integer,key text,string_value text,int_value integer)"
+            )
+            con.executemany(
+                "insert into embedding_metadata values(1,?,?,null)",
+                [("source", "a.md"), ("chunk_id", "0"), ("chroma:document", body)],
+            )
+
+    store.create.side_effect = create
+    with (
+        patch.object(index, "DocumentProcessor") as processor,
+        patch.object(index, "get_vector_store_backend", return_value=store),
+    ):
+        processor.return_value.process.return_value = [chunk]
+        snapshot = index.main()
+    sidecar = ParentSidecar.model_validate_json(
+        (snapshot / "parent_context.json").read_bytes()
+    )
+    assert sidecar.snapshot_sha256 == snapshot_hash(snapshot)
+    assert sidecar.entries["a.md"]["0"].parent_id.startswith("a.md::item:1:")
+    structure = json.loads((snapshot / "evidence-structure.json").read_text())
+    report = json.loads((snapshot / "snapshot-report.json").read_text())
+    assert structure["snapshot_sha256"] == sidecar.snapshot_sha256
+    assert report["parent_context"]["status"] == "ready"
+    assert (env[1] / "sentinel").read_text() == "old index"
+
+
+def test_source_mutation_after_embedding_blocks_publishing_evidence(env):
+    import index
+
+    chunk = Document(page_content="norm", metadata={"source": "a.md", "chunk_id": 0})
+    store = MagicMock()
+    store.count.return_value = 1
+    store.iter_all_documents.return_value = iter(
+        [{"text": "norm", "metadata": chunk.metadata}]
+    )
+    store.create.side_effect = lambda *a, **kw: (env[0] / "a.md").write_text(
+        "new source"
+    )
+    with (
+        patch.object(index, "DocumentProcessor") as processor,
+        patch.object(index, "get_vector_store_backend", return_value=store),
+    ):
+        processor.return_value.process.return_value = [chunk]
+        with pytest.raises(index.IndexingError, match="changed during snapshot"):
+            index.main()
+    assert not list(env[1].parent.glob("active.snapshots/*/snapshot-report.json"))

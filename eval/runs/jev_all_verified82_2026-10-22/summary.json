@@ -1,0 +1,54 @@
+{
+  "assigned": 82,
+  "generation_cases": 75,
+  "selector_cases_completed": 75,
+  "selector_empty": 0,
+  "selector_provider_cost_usd": 0.137850846,
+  "quality_measured": false,
+  "judge_calls": 0,
+  "embedding_calls": 0,
+  "arms": {
+    "all": {
+      "recorded_rows": 82,
+      "replayed_no_context": 7,
+      "generated": 75,
+      "answered": 74,
+      "statuses": {
+        "answered": 74,
+        "generation_failed": 1,
+        "replayed_no_context": 7
+      },
+      "provider_cost_usd": 0.3340818768,
+      "prompt_tokens": 1018168,
+      "completion_tokens": 192543,
+      "reasoning_tokens": 148172,
+      "latency_p50_sec": 7.40593234699918,
+      "latency_p95_sec": 21.851744065992534,
+      "failed_case_ids": [
+        "G098"
+      ],
+      "unknown_cost_calls": 0
+    },
+    "jev": {
+      "recorded_rows": 82,
+      "replayed_no_context": 7,
+      "generated": 75,
+      "answered": 75,
+      "statuses": {
+        "answered": 75,
+        "replayed_no_context": 7
+      },
+      "provider_cost_usd": 0.2184280308,
+      "prompt_tokens": 439105,
+      "completion_tokens": 200243,
+      "reasoning_tokens": 160144,
+      "latency_p50_sec": 9.47965665400261,
+      "latency_p95_sec": 17.72590840497287,
+      "failed_case_ids": [],
+      "unknown_cost_calls": 0
+    }
+  },
+  "accounted_cost_with_reservations_usd": 0.6903607536,
+  "all_context_chars": 2842618,
+  "jev_context_chars": 796194
+}

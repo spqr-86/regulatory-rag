@@ -16,13 +16,23 @@ from docling.document_converter import DocumentConverter
 from langchain_core.documents import Document
 
 from config.settings import settings
+from src.indexing.parents.chunkers import paragraphs_from_text
+from src.indexing.structural_chunker import (
+    DEFAULT_INTRO_MAX_CHARS,
+    DEFAULT_SOFT_MAX_CHARS,
+    DEFAULT_TARGET_CHARS,
+    build_structural_documents,
+    extract_pdf_paragraphs,
+)
 from src.indexing.table_rows import explicit_table_chunks
 from utils.logging import logger
+
+VALID_CHUNKER_MODES = ("hybrid", "structural_k2_v2")
 
 FileLike = Union[str, os.PathLike, io.BufferedIOBase, io.BytesIO, io.StringIO]
 
 # Chunk-cache version changes when normalization or occurrence identity changes.
-PIPELINE_VERSION = "v3.7-part-range-metadata"
+PIPELINE_VERSION = "v3.9-table-empty-cells"
 PARSER_VERSION = "v1-complete-docling"
 CHUNKER_MAX_TOKENS = 400
 CHUNKER_MERGE_PEERS = True
@@ -58,6 +68,19 @@ _NOISE_PATTERNS = re.compile(
     r"\d{2}\.\d{2}\.\d{4},?\s+\d{2}:\d{2})$",
     re.IGNORECASE,
 )
+
+
+# «…членов комиссии.\n73\n.»: the chunker cuts between a clause number and its
+# text, so the number ends the previous chunk and reads as that clause's address.
+_DANGLING_NUMBER_RE = re.compile(r"(?:^|\n)[ \t]*(\d+(?:\.\d+)*)[ \t]*\n?[ \t]*\.\s*$")
+
+
+def split_dangling_number(text: str) -> tuple[str, Optional[str]]:
+    """Strip a trailing bare clause number «N.»; return (text, number)."""
+    m = _DANGLING_NUMBER_RE.search(text)
+    if not m:
+        return text, None
+    return text[: m.start()].rstrip(), m.group(1)
 
 
 def _clean_noise(text: str) -> str:
@@ -298,8 +321,34 @@ def annotate_article_parts(chunks: List[Document]) -> None:
             current[article] = markers[-1]
 
 
-def pipeline_fingerprint() -> dict:
+def resolve_chunker_mode(chunker_mode: str | None = None) -> str:
+    """Resolve active chunker mode from argument, env, or settings."""
+    mode = chunker_mode or os.getenv("CHUNKER_MODE") or settings.CHUNKER_MODE
+    if mode not in VALID_CHUNKER_MODES:
+        raise ValueError(
+            f"Unknown CHUNKER_MODE={mode!r}; expected one of {VALID_CHUNKER_MODES}"
+        )
+    return mode
+
+
+def pipeline_fingerprint(chunker_mode: str | None = None) -> dict:
     """Configuration/version identity for reusable parser output."""
+    mode = resolve_chunker_mode(chunker_mode)
+    if mode == "structural_k2_v2":
+        chunker_fp: dict[str, Any] = {
+            "mode": "structural_k2_v2",
+            "target_chars": DEFAULT_TARGET_CHARS,
+            "soft_max_chars": DEFAULT_SOFT_MAX_CHARS,
+            "intro_max_chars": DEFAULT_INTRO_MAX_CHARS,
+            "prefix_mode": "article_title",
+            "md_table_headers": "v1",
+        }
+    else:
+        chunker_fp = {
+            "max_tokens": CHUNKER_MAX_TOKENS,
+            "merge_peers": CHUNKER_MERGE_PEERS,
+            "tokenizer": "docling-core default (version pinned in fingerprint)",
+        }
     return {
         "pipeline": PIPELINE_VERSION,
         "parser": PARSER_VERSION,
@@ -307,11 +356,7 @@ def pipeline_fingerprint() -> dict:
             p: version(p)
             for p in ("docling", "docling-core", "transformers", "tokenizers")
         },
-        "chunker": {
-            "max_tokens": CHUNKER_MAX_TOKENS,
-            "merge_peers": CHUNKER_MERGE_PEERS,
-            "tokenizer": "docling-core default (version pinned in fingerprint)",
-        },
+        "chunker": chunker_fp,
         "cleaning": {
             "noise": _NOISE_PATTERNS.pattern,
             "policy": "whole-line-boilerplate-only",
@@ -336,9 +381,11 @@ class DocumentProcessor:
             List[Tuple[str, str]]
         ] = None,  # Deprecated, kept for interface compat
         chunk_size: Optional[int] = None,  # Deprecated
+        chunker_mode: Optional[str] = None,
     ):
         self.cache_dir = Path(settings.CACHE_DIR)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._chunker_mode = resolve_chunker_mode(chunker_mode)
 
         # Lazy Docling initialisation
         self._docling = DocumentConverter()
@@ -347,6 +394,15 @@ class DocumentProcessor:
         self._chunker = HybridChunker(
             max_tokens=CHUNKER_MAX_TOKENS, merge_peers=CHUNKER_MERGE_PEERS
         )
+
+    @property
+    def chunker_mode(self) -> str:
+        # Support instances created via __new__ in unit tests without __init__.
+        return resolve_chunker_mode(getattr(self, "_chunker_mode", None))
+
+    @chunker_mode.setter
+    def chunker_mode(self, value: Optional[str]) -> None:
+        self._chunker_mode = resolve_chunker_mode(value)
 
     # ---------- public methods ----------
 
@@ -491,6 +547,16 @@ class DocumentProcessor:
         from docling_core.types.doc import DoclingDocument
 
         suffix = self._suffix_from_name(source_name)
+        stream.seek(0)
+        raw_bytes = stream.read()
+        stream.seek(0)
+
+        if self.chunker_mode == "structural_k2_v2" and suffix in (".md", ".txt"):
+            paragraphs = paragraphs_from_text(raw_bytes.decode("utf-8"), wrapped=False)
+            docs = build_structural_documents(source_name, paragraphs)
+            annotate_article_parts(docs)
+            return docs
+
         ir_key = hashlib.sha256(
             json.dumps(
                 {
@@ -516,12 +582,13 @@ class DocumentProcessor:
                     f"Invalid structured cache for {source_name}; parsing again"
                 )
             else:
-                return self._process_docling_document(parsed, source_name)
+                return self._process_docling_document(
+                    parsed, source_name, raw_bytes=raw_bytes
+                )
 
         # Docling requires a file on disk
         with tempfile.NamedTemporaryFile(delete=True, suffix=suffix) as tmp:
-            stream.seek(0)
-            tmp.write(stream.read())
+            tmp.write(raw_bytes)
             tmp.flush()
 
             # Convert
@@ -548,7 +615,9 @@ class DocumentProcessor:
                 pending.replace(ir_path)
             finally:
                 pending.unlink(missing_ok=True)
-            return self._process_docling_document(res.document, source_name)
+            return self._process_docling_document(
+                res.document, source_name, raw_bytes=raw_bytes
+            )
 
     def _fallback_docx(
         self, stream: io.BufferedIOBase, source_name: str
@@ -595,15 +664,24 @@ class DocumentProcessor:
         logger.info(f"[fallback] {source_name}: {len(chunks)} chunks")
         return chunks
 
-    def _process_docling_document(self, doc: Any, source: str) -> List[Document]:
+    def _hybrid_chunks(
+        self, doc: Any, source: str, *, tables_only: bool = False
+    ) -> List[Document]:
         chunks = []
         split_glued_article_headings(doc)
         promote_lost_article_headings(doc)
         demote_fake_law_headings(doc)
         heading_paths = headings_by_ref(doc)
         inline_articles: dict[tuple[str, ...], str] = {}
+        number: Optional[str] = None
         for chunk in self._chunker.chunk(doc):
             text = _clean_noise(chunk.text.strip())
+            if not text:
+                continue
+            # The number cut off the previous chunk opens this clause.
+            if number:
+                text = f"{number}. {text}"
+            text, number = split_dangling_number(text)
             if not text:
                 continue
 
@@ -638,6 +716,9 @@ class DocumentProcessor:
                 elif labels and labels[0]:
                     meta["element_type"] = labels[0].split(".")[-1]
 
+                if tables_only and meta.get("element_type") != "table":
+                    continue
+
                 item = chunk.meta.doc_items[0]
                 if hasattr(item, "prov") and item.prov:
                     prov = item.prov[0]
@@ -651,14 +732,9 @@ class DocumentProcessor:
                         )
                         if abs(bbox[3] - bbox[1]) >= MIN_BBOX_HEIGHT:
                             meta["bbox"] = json.dumps(bbox)
+            elif tables_only:
+                continue
 
-            # Contextual embedding: prepend the section/article title to the
-            # embedded text so retrieval can disambiguate near-duplicate wording
-            # across different norms (e.g. ст.228.1 «Порядок извещения» vs 223н
-            # «Сообщение о последствиях»). Lightweight, LLM-free variant of
-            # Contextual Retrieval — the NPA article title IS the disambiguator.
-            # Skip when the chunk text already opens with the heading (HybridChunker
-            # often inlines it) to avoid duplicating the title.
             if (
                 parent_section
                 and parent_section != "Document start"
@@ -674,12 +750,61 @@ class DocumentProcessor:
         annotate_article_parts(chunks)
         return chunks
 
+    def _process_structural_k2_v2(
+        self, doc: Any, source: str, raw_bytes: bytes | None = None
+    ) -> List[Document]:
+        if raw_bytes is not None and source.lower().endswith(".pdf"):
+            filtered_paras, full_paras = extract_pdf_paragraphs(raw_bytes, doc)
+        elif raw_bytes is not None and source.lower().endswith((".md", ".txt")):
+            filtered_paras = paragraphs_from_text(
+                raw_bytes.decode("utf-8"), wrapped=False
+            )
+            full_paras = None
+        else:
+            from docling_core.types.doc import ListItem, TableItem
+
+            lines = []
+            for item, _ in doc.iterate_items():
+                if isinstance(item, TableItem):
+                    continue
+                txt = getattr(item, "text", None)
+                if not txt:
+                    continue
+                if isinstance(item, ListItem) and getattr(item, "marker", ""):
+                    marker = item.marker.strip()
+                    if marker and not txt.lstrip().startswith(marker):
+                        txt = f"{marker} {txt}"
+                cleaned = _clean_noise(txt)
+                if cleaned:
+                    lines.append(cleaned)
+            filtered_paras = paragraphs_from_text("\n".join(lines), wrapped=False)
+            full_paras = None
+
+        text_docs = build_structural_documents(
+            source, filtered_paras, full_paragraphs=full_paras
+        )
+        table_docs: List[Document] = []
+        if getattr(doc, "tables", None):
+            table_docs = self._hybrid_chunks(doc, source, tables_only=True)
+        combined = text_docs + table_docs
+        annotate_article_parts(combined)
+        return combined
+
+    def _process_docling_document(
+        self, doc: Any, source: str, raw_bytes: bytes | None = None
+    ) -> List[Document]:
+        if self.chunker_mode == "structural_k2_v2":
+            return self._process_structural_k2_v2(doc, source, raw_bytes=raw_bytes)
+        return self._hybrid_chunks(doc, source)
+
     # ---------- cache and utilities ----------
 
     def _cache_path_for(self, file_hash: str) -> Path:
         key = hashlib.sha256(
             (
-                file_hash + ":" + json.dumps(pipeline_fingerprint(), sort_keys=True)
+                file_hash
+                + ":"
+                + json.dumps(pipeline_fingerprint(self.chunker_mode), sort_keys=True)
             ).encode("utf-8")
         ).hexdigest()
         return self.cache_dir / f"{key}.json"

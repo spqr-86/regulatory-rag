@@ -1,6 +1,7 @@
 """Pure source paragraph parsing into ordered articles or top-level items."""
 
 # ANCHOR: source paragraphs → ordered articles/items; copied from eval/chunking_ab.
+# Appendix markers must survive PDF line joining before unit parsing.
 # The evaluation prototype remains unchanged for reproducibility.
 
 from __future__ import annotations
@@ -8,10 +9,17 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-ARTICLE_RE = re.compile(r"^Статья\s+(\d+(?:\.\d+)*(?:-\d+)?)\.\s*(.*)$")
+ARTICLE_RE = re.compile(
+    r"^(?:(?:УК|ТК|ГК|КоАП)\s+РФ\s+)?Статья\s+(\d+(?:\.\d+)*(?:-\d+)?)\.\s*(.*)$"
+)
 # «16.», «16\.», «2(1).», «3.1.» — номер пункта в начале абзаца
 ITEM_RE = re.compile(r"^(\d+(?:\(\d+\))?(?:\.\d+)*)\\?\.\s+\S")
 SUBITEM_RE = re.compile(r"^(?:[а-яё]|\d+)\)\s")
+# «Приложение № 2 к Правилам…»: closes the last clause, otherwise forms and tables
+# become its tail and get its number (29н table → «п. 49»).
+APPENDIX_RE = re.compile(
+    r"^(?:Приложение|ПРИЛОЖЕНИЕ)(?:\s+(?:N|№)?\s*(\d+))?(?=[\s.]|$)"
+)
 HEADING_RE = re.compile(r"^(?:Раздел|РАЗДЕЛ|Глава|ГЛАВА|[IVXLC]+\.)\s+\S.{0,150}$")
 SENT_SPLIT_RE = re.compile(r"(?<=[.;:!?])\s+(?=[А-ЯЁ«\"(0-9])")
 TERMINAL = ".;:!?"
@@ -26,6 +34,7 @@ def _unescape(line: str) -> str:
 def _is_marker(line: str) -> bool:
     return bool(
         ARTICLE_RE.match(line)
+        or APPENDIX_RE.match(line)
         or ITEM_RE.match(line)
         or SUBITEM_RE.match(line)
         or HEADING_RE.match(line)
@@ -83,7 +92,7 @@ def split_sentences(text: str, limit: int) -> list[str]:
 
 @dataclass
 class Unit:
-    kind: str  # article | item | preamble
+    kind: str  # article | item | appendix | preamble
     number: str
     title: str
     heading: str
@@ -93,10 +102,13 @@ class Unit:
 def parse_units(paras: list[str]) -> list[Unit]:
     """Разбор на единицы: статья (если документ в статьях) либо пункт верхнего уровня."""
     n_articles = sum(1 for p in paras if ARTICLE_RE.match(p))
-    article_mode = n_articles >= 2
+    article_mode = n_articles >= 1
     units: list[Unit] = [Unit("preamble", "", "", "")]
     heading = ""
     for p in paras:
+        if m_app := APPENDIX_RE.match(p):
+            units.append(Unit("appendix", m_app.group(1) or "", "", heading, [p]))
+            continue
         if HEADING_RE.match(p) and not ITEM_RE.match(p):
             heading = p[:100]
             units[-1].paragraphs.append(p)

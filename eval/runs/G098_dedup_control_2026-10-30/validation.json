@@ -1,0 +1,55 @@
+{
+  "completed": 3,
+  "answered": 2,
+  "empty_length": 1,
+  "known_provider_cost_usd": "0.030768612",
+  "all_new_costs_known": true,
+  "new_cost_plus_prior_known_and_held_usd": "0.117390104",
+  "original_duplicates_removed": [
+    27,
+    28,
+    29,
+    30
+  ],
+  "checks": [
+    {
+      "call": 1,
+      "finish": "stop",
+      "seconds": 25.752441287972033,
+      "content_chars": 3204,
+      "reasoning_tokens": 3174,
+      "long_paragraphs": 39,
+      "unique_long_paragraphs": 37,
+      "max_exact_paragraph_occurrences": 2,
+      "cost_usd": "0.0093561",
+      "raw_and_wire_verified": true
+    },
+    {
+      "call": 2,
+      "finish": "stop",
+      "seconds": 10.96943456097506,
+      "content_chars": 3454,
+      "reasoning_tokens": 623,
+      "long_paragraphs": 10,
+      "unique_long_paragraphs": 10,
+      "max_exact_paragraph_occurrences": 1,
+      "cost_usd": "0.002086656",
+      "raw_and_wire_verified": true
+    },
+    {
+      "call": 3,
+      "finish": "length",
+      "seconds": 80.93156697798986,
+      "content_chars": 0,
+      "reasoning_tokens": 16000,
+      "long_paragraphs": 182,
+      "unique_long_paragraphs": 59,
+      "max_exact_paragraph_occurrences": 11,
+      "cost_usd": "0.019325856",
+      "raw_and_wire_verified": true
+    }
+  ],
+  "conclusion": "Removing these exact input duplicates is insufficient to prevent the observed empty-length failure",
+  "quality_evaluated": false,
+  "limitation": "Not a full fresh pipeline run, historical control is not simultaneous, small N"
+}

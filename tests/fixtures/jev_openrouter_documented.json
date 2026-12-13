@@ -1,0 +1,11 @@
+{
+  "source_url": "https://openrouter.ai/blog/insights/what-is-jev/",
+  "kind": "OpenRouter published real Noul call, 2026-10-16; not a project-quality fixture",
+  "response": {
+    "model": "typesafe/jev-1.14-20261014",
+    "answers": {"refund": {"type": "noul", "noul": 0.98}},
+    "usage": {"input_tokens": 287, "output_tokens": 20, "cost": 0.000012054},
+    "id": "gen-dec-1792170403-8ZxWBk1v84WmZdC8FfC2",
+    "provider": "TypeSafe"
+  }
+}

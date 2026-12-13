@@ -1,3 +1,4 @@
+# ANCHOR: pack regressions protect context order, evidence retention and budgets.
 import copy
 
 import pytest
@@ -11,6 +12,20 @@ def _p(chunk_id, source="doc.pdf", text="t"):
 
 
 PLAN = {"threshold": 0.5}
+
+
+def test_merge_new_tail_deduplicates_additions_without_losing_other_evidence():
+    base = [_p(1, text="base")]
+    new = _p(93, text="same text")
+    same_text_other_source = _p(93, source="other.pdf", text="same text")
+    distinct_text_same_id = _p(93, text="same text with an additional condition")
+    expanded = base + [new, new, same_text_other_source, new, distinct_text_same_id]
+    before = copy.deepcopy(expanded)
+
+    result = pc._merge_new_at_tail(base, expanded)
+
+    assert result == base + [new, same_text_other_source, distinct_text_same_id]
+    assert expanded == before
 
 
 @pytest.fixture(autouse=True)
@@ -212,3 +227,43 @@ def test_pack_of_empty_is_empty():
         "status": "ok",
         "dropped": 0,
     }
+
+
+def test_pack_deduplicates_repeated_numbered_footnotes_before_cap(monkeypatch):
+    """G103: identical 223н footnotes (<3>, <4>, <12>...) must collapse to 1 slot before [:max_passages]."""
+    body = "Согласно медицинскому заключению о характере повреждений здоровья (форма 315/у)."
+    footnotes = [
+        _p(
+            100 + i,
+            source="223н.pdf",
+            text=f"-------------------------------- <{num}> {body}",
+        )
+        for i, num in enumerate((5, 4, 12, 13, 9, 14, 3))
+    ]
+    clause_229_2 = _p(
+        1406,
+        source="тк рф.pdf",
+        text="Статья 229.2. медицинское заключение о характере и степени тяжести повреждения.",
+    )
+    distinct_footnote = _p(
+        200,
+        source="223н.pdf",
+        text="-------------------------------- <8> Иное примечание к форме акта.",
+    )
+    other_source_same_footnote = _p(
+        300,
+        source="other.pdf",
+        text=f"-------------------------------- <1> {body}",
+    )
+
+    monkeypatch.setattr(pc.v7_config, "PARENT_CONTEXT_ENABLE", False)
+    monkeypatch.setattr(pc.v7_config, "MAX_CHUNKS_FOR_LLM", 4)
+    monkeypatch.setattr(pc.v7_config, "PACK_TOKEN_BUDGET", 10**6)
+
+    res = pc.pack_context(
+        [*footnotes, distinct_footnote, other_source_same_footnote, clause_229_2],
+        "315/у",
+        PLAN,
+    )
+    kept_ids = [p["chunk_id"] for p in res["final_context"]]
+    assert kept_ids == [100, 200, 300, 1406]

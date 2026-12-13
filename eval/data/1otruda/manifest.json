@@ -1,0 +1,245 @@
+{
+  "dataset": "1otruda-2026-12",
+  "created_at": "2026-12-11T10:29:29.148339+00:00",
+  "split_seed": 20261211,
+  "corpus_snapshot_at_split": "build-x7y10jem",
+  "total_raw_rows": 127,
+  "heldout_policy": "FROZEN: do not inspect failures for prompt/retrieval tuning; evaluate only at milestones.",
+  "pinned_to_dev": {
+    "ACT-032": "Close norm overlap with G063 (verified-82, 2464 pp. 14-17 unscheduled vs repeat briefing); pinned to dev so held-out has zero overlap"
+  },
+  "excluded": [
+    {
+      "case_id": "ACT-004",
+      "reason": "reference_status=needs_clarification: Ответ сайта трактует п. 75 шире его буквального текста. Для бинарного эталона нужна независимая сверка специального санитарного ограничения и режима возврата.",
+      "reference_status": "needs_clarification",
+      "coverage": "full_in_corpus"
+    },
+    {
+      "case_id": "ACT-016",
+      "reason": "reference_status=needs_clarification: Эксперт рекомендует отдельные помещения. Для сценария с обычной уличной одеждой проверить, образуют ли шкафы раздевалку в смысле СП.",
+      "reference_status": "needs_clarification",
+      "coverage": "external_only"
+    },
+    {
+      "case_id": "ACT-040",
+      "reason": "reference_status=needs_clarification: Категорический запрет из статьи не применять без подтверждения конкретной нормы об этой операции.",
+      "reference_status": "needs_clarification",
+      "coverage": "external_only"
+    },
+    {
+      "case_id": "ACT-075",
+      "reason": "Direct semantic duplicate of G145 (verified-82): one fire safety officer for multiple buildings/sites",
+      "reference_status": "verified",
+      "coverage": "full_in_corpus"
+    }
+  ],
+  "splits": {
+    "dev": {
+      "count": 49,
+      "by_domain": {
+        "ot": 26,
+        "ot_pb": 1,
+        "pb": 22
+      },
+      "by_expected_behavior": {
+        "answer": 27,
+        "conditional_or_clarify": 22
+      },
+      "by_source_tier": {
+        "active": 34,
+        "staged": 15
+      },
+      "by_source_kind": {
+        "paraphrased_expert_question": 14,
+        "scenario_based_on_recommendation": 35
+      },
+      "by_coverage": {
+        "full_in_corpus": 49
+      },
+      "case_ids": [
+        "ACT-001",
+        "ACT-002",
+        "ACT-003",
+        "ACT-007",
+        "ACT-010",
+        "ACT-012",
+        "ACT-015",
+        "ACT-017",
+        "ACT-019",
+        "ACT-022",
+        "ACT-025",
+        "ACT-032",
+        "ACT-038",
+        "ACT-043",
+        "ACT-050",
+        "ACT-053",
+        "ACT-054",
+        "ACT-056",
+        "ACT-058",
+        "ACT-059",
+        "ACT-060",
+        "ACT-061",
+        "ACT-065",
+        "ACT-067",
+        "ACT-068",
+        "ACT-070",
+        "ACT-073",
+        "ACT-076",
+        "ACT-078",
+        "ACT-081",
+        "ACT-082",
+        "ACT-087",
+        "ACT-088",
+        "ACT-089",
+        "ACT-091",
+        "ACT-092",
+        "ACT-094",
+        "ACT-099",
+        "ACT-102",
+        "ACT-103",
+        "ACT-106",
+        "ACT-110",
+        "ACT-114",
+        "ACT-115",
+        "ACT-117",
+        "ACT-119",
+        "ACT-122",
+        "ACT-124",
+        "ACT-126"
+      ]
+    },
+    "heldout": {
+      "count": 48,
+      "by_domain": {
+        "ot": 26,
+        "pb": 22
+      },
+      "by_expected_behavior": {
+        "answer": 28,
+        "conditional_or_clarify": 20
+      },
+      "by_source_tier": {
+        "active": 32,
+        "staged": 16
+      },
+      "by_source_kind": {
+        "paraphrased_expert_question": 16,
+        "scenario_based_on_recommendation": 32
+      },
+      "by_coverage": {
+        "full_in_corpus": 48
+      },
+      "case_ids": [
+        "ACT-005",
+        "ACT-006",
+        "ACT-008",
+        "ACT-011",
+        "ACT-014",
+        "ACT-024",
+        "ACT-026",
+        "ACT-028",
+        "ACT-030",
+        "ACT-031",
+        "ACT-036",
+        "ACT-039",
+        "ACT-044",
+        "ACT-046",
+        "ACT-047",
+        "ACT-048",
+        "ACT-051",
+        "ACT-052",
+        "ACT-055",
+        "ACT-057",
+        "ACT-062",
+        "ACT-063",
+        "ACT-064",
+        "ACT-066",
+        "ACT-071",
+        "ACT-072",
+        "ACT-079",
+        "ACT-080",
+        "ACT-083",
+        "ACT-084",
+        "ACT-085",
+        "ACT-086",
+        "ACT-093",
+        "ACT-095",
+        "ACT-100",
+        "ACT-101",
+        "ACT-104",
+        "ACT-105",
+        "ACT-107",
+        "ACT-108",
+        "ACT-109",
+        "ACT-111",
+        "ACT-112",
+        "ACT-113",
+        "ACT-120",
+        "ACT-121",
+        "ACT-125",
+        "ACT-127"
+      ]
+    },
+    "external_gap": {
+      "count": 26,
+      "by_domain": {
+        "ot": 17,
+        "ot_pb": 1,
+        "pb": 8
+      },
+      "by_expected_behavior": {
+        "answer": 11,
+        "conditional_or_clarify": 15
+      },
+      "by_source_tier": {
+        "external": 26
+      },
+      "by_source_kind": {
+        "paraphrased_expert_question": 16,
+        "scenario_based_on_recommendation": 10
+      },
+      "by_coverage": {
+        "external_only": 7,
+        "partial_mixed": 19
+      },
+      "case_ids": [
+        "ACT-009",
+        "ACT-013",
+        "ACT-018",
+        "ACT-020",
+        "ACT-021",
+        "ACT-023",
+        "ACT-027",
+        "ACT-029",
+        "ACT-033",
+        "ACT-034",
+        "ACT-035",
+        "ACT-037",
+        "ACT-041",
+        "ACT-042",
+        "ACT-045",
+        "ACT-049",
+        "ACT-069",
+        "ACT-074",
+        "ACT-077",
+        "ACT-090",
+        "ACT-096",
+        "ACT-097",
+        "ACT-098",
+        "ACT-116",
+        "ACT-118",
+        "ACT-123"
+      ]
+    }
+  },
+  "files_sha256": {
+    "1otruda_answers_raw.jsonl": "ab6a958e753ac27fa60122a20161797853d4d0b423e28090d17cf9fa01f2258f",
+    "dev.csv": "7f8328bdeb6face9b114c6fb7424731d300ad5578800995e15a9b9092bcd13bd",
+    "dev.jsonl": "fd8fec701423bfc9e1fa48dd53675f77fac298ac750a5eff53476ec32c3433e5",
+    "heldout.csv": "9e3881c70024954ccc7a20a3362281dded237e4f9fcdeb5eefe52478ca24976b",
+    "heldout.jsonl": "11c3e37122b5f3b0b31c78eee122a58b6572347b340a643118967e7455355f7e",
+    "external_gap.csv": "56afaa52420542e4e918ff4858acd129ce5f70440f6db43be0c85abcb86b52d5",
+    "external_gap.jsonl": "4d22aa463f29a197ee89a0bedcb54268dd0e6591ab0afa1d9597026832263e5d"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "source_url": "https://docs.typesafe.ai/primitives/noul",
+  "kind": "official documentation example, not a live project response",
+  "response": {
+    "model": "jev-1.13.0",
+    "answers": {
+      "is_human_escalation": {"type": "noul", "noul": 0.99},
+      "is_repeat_contact": {"type": "noul", "noul": 0.93}
+    },
+    "usage": {"input_tokens": 360, "output_tokens": 39}
+  }
+}

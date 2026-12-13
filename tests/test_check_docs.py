@@ -46,6 +46,17 @@ def test_find_stale_terms_ignores_excluded_file(tmp_path):
     assert find_stale_terms(d) == []
 
 
+def test_find_stale_terms_does_not_flag_longer_version_number(tmp_path):
+    d = tmp_path / "docs"
+    d.mkdir()
+    (d / "p.md").write_text(
+        'v10: "agents/generate_answer_v10.j2"\nold generate_answer_v1.j2',
+        encoding="utf-8",
+    )
+    hits = find_stale_terms(d)
+    assert [(h.line, h.term) for h in hits] == [(2, "generate_answer_v1")]
+
+
 def test_find_stale_terms_clean_doc(tmp_path):
     d = tmp_path / "docs"
     d.mkdir()

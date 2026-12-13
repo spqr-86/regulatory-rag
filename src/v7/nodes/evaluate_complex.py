@@ -40,8 +40,15 @@ def _merged_passages(state: RAGState, plan: RetrievalPlan) -> List[dict]:
     empty: the anchors alone would only repeat the packed fallback snapshot.
     """
     snapshot = state.get("fallback_snapshot") or {}
-    anchors = list(snapshot.get("passages") or [])[: v7_config.SIMPLE_TOP_K]
+    snap_passages = list(snapshot.get("passages") or [])
+    anchors = snap_passages[: v7_config.SIMPLE_TOP_K]
     seen = {passage_identity(p) for p in anchors}
+    for p in snap_passages[v7_config.SIMPLE_TOP_K :]:
+        if (p.get("metadata") or {}).get("corpus_role") == "catalog":
+            pid = passage_identity(p)
+            if pid not in seen:
+                anchors.append(p)
+                seen.add(pid)
     complex_attempts = [
         a for a in state.get("retrieval_attempts") or [] if a.get("stage") == "complex"
     ]
@@ -220,10 +227,15 @@ def evaluate_complex(state: RAGState, *, dependencies=None) -> RAGState:
 
     # Strict acceptance has priority across the entire queue. Only after it
     # fails choose the strongest admissible context, with stable queue ties.
+    # Merged combines simple anchors and reranked complex hits; prefer it over
+    # single-source candidates at equal unmet obligations because simple vector
+    # scores and complex rerank scores are not comparable.
     if admissible:
         cand, packed, verdict = max(
             admissible,
             key=lambda item: (
+                -len(item[2]["obligations_unmet"]),
+                item[0]["origin"] == "merged",
                 item[2]["top_score"],
                 len(item[1]["final_context"]),
             ),

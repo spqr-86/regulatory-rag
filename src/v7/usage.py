@@ -49,6 +49,9 @@ class LLMUsage(TypedDict, total=False):
     finish_reason: str | None
     # Zero counters with this flag mean unknown cost, never a free failed call.
     usage_unknown: bool
+    # USD the provider billed for the call (OpenRouter token_usage.cost); absent
+    # when not reported. Priced by the provider, not by the rate card.
+    provider_cost_usd: float
 
 
 def _as_int(value: Any) -> int:
@@ -83,7 +86,7 @@ def usage_from_response(response: Any, model: str, node: str) -> LLMUsage:
         )
     response_meta = getattr(response, "response_metadata", None) or {}
 
-    return {
+    usage: LLMUsage = {
         "model": model,
         "node": node,
         "prompt_tokens": _as_int(prompt),
@@ -91,6 +94,11 @@ def usage_from_response(response: Any, model: str, node: str) -> LLMUsage:
         "reasoning_tokens": _as_int(reasoning),
         "provider": str(response_meta.get("openrouter_provider") or ""),
     }
+    # usage_metadata never carries the bill; OpenRouter puts it in token_usage.cost.
+    cost = (response_meta.get("token_usage") or {}).get("cost")
+    if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+        usage["provider_cost_usd"] = float(cost)
+    return usage
 
 
 def unpack(result: Any) -> Tuple[Any, List[LLMUsage]]:

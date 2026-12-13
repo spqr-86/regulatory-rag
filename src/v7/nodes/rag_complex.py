@@ -147,11 +147,50 @@ def rag_complex(state: RAGState, *, dependencies=None) -> RAGState:
         logger.warning("bm25_search failed, complex pool stays dense-only: %s", exc)
         bm25_results = []
 
-    if bm25_results:
+    # Reuse multi-query reformulations already generated in rag_simple (0 extra LLM calls).
+    expanded_queries = [
+        q
+        for q in (state.get("expanded_queries") or [])
+        if isinstance(q, str) and q.strip() and q.strip() != active_q
+    ]
+    exp_lists: List[List[dict]] = []
+    if expanded_queries and not retrieval_error:
+        exp_top_k = min(20, slow_plan["top_k"])
+        for eq in expanded_queries:
+            try:
+                ev = vector_search(query=eq, filters=safe_filters, top_k=exp_top_k)
+                if safe_filters:
+                    ev = [
+                        p
+                        for p in ev
+                        if matches_filter(p.get("metadata") or {}, safe_filters)
+                    ]
+                if ev:
+                    exp_lists.append(ev)
+            except (
+                Exception
+            ) as exc:  # noqa: BLE001 — expansion miss must not kill complex
+                logger.warning("rag_complex: expanded vector search failed: %s", exc)
+            try:
+                eb = lexical_search(query=eq, filters=safe_filters, top_k=exp_top_k)
+                if safe_filters:
+                    eb = [
+                        p
+                        for p in eb
+                        if matches_filter(p.get("metadata") or {}, safe_filters)
+                    ]
+                if eb:
+                    exp_lists.append(eb)
+            except (
+                Exception
+            ) as exc:  # noqa: BLE001 — expansion miss must not kill complex
+                logger.warning("rag_complex: expanded bm25 search failed: %s", exc)
+
+    merge_lists = [lst for lst in (vector_results, bm25_results, *exp_lists) if lst]
+    if len(merge_lists) > 1:
         passages = rrf_merge(
-            vector_results,
-            bm25_results,
-            top_k=len(vector_results) + len(bm25_results),
+            *merge_lists,
+            top_k=sum(len(lst) for lst in merge_lists),
         )
     else:
         passages = list(vector_results)

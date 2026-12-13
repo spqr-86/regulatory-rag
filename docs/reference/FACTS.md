@@ -36,7 +36,10 @@ Defined in `src/v7/config.py` (env prefix `V7_`). Values below are the **runtime
 | RERANK_CANDIDATE_CAP | 100 | `V7_RERANK_CANDIDATE_CAP` | hard limit on CrossEncoder input; dominant latency/quality knob |
 | RRF_K | 60 | `V7_RRF_K` | RRF constant — measured dead on {1…200}, kept at 60 |
 | MMR_LAMBDA | 0.7 | `V7_MMR_LAMBDA` | |
-| DOMAIN_GATE_THRESHOLD | 0.25 | `V7_DOMAIN_GATE_THRESHOLD` | **`.env` override**; config default 0.0 (disabled) |
+| DOMAIN_GATE_THRESHOLD | 0.32 | `V7_DOMAIN_GATE_THRESHOLD` | **`.env` override** (per-doc centroids + `max`); config default 0.0 (disabled) |
+| PARENT_CONTEXT_ENABLE | **true** | `V7_PARENT_CONTEXT_ENABLE` | **`.env` override**; config default false |
+| PARENT_CONTEXT_MODE | `rule` | `V7_PARENT_CONTEXT_MODE` | **`.env` override** (`parent-context-rule-v4`); config default `all` |
+| CATALOG_TOP_K | 4 | `V7_CATALOG_TOP_K` | per-query quota for separate `catalogs` collection (`767н.md`) |
 
 ### V8 flags (env prefix `V7_`, field name keeps `V8_`)
 
@@ -46,8 +49,8 @@ Defined in `src/v7/config.py` (env prefix `V7_`). Values below are the **runtime
 | V8_EXPAND_N | 3 | `V7_V8_EXPAND_N` | query reformulations generated when multi-query is on |
 
 ## prompts
-- generate_answer: v8
-- query_expand: v1
+- generate_answer: v13
+- query_expand: v4
 - applicability_retriever: v2
 - department_answer: v1
 
@@ -57,17 +60,11 @@ below. `v2` is kept unchanged so the 2026-09-15 paired run can be re-rendered.
 `department_verify` v1 is an opt-in experimental second call; it is not enabled in the UI.
 
 ## corpus
-- documents: 12 НТД
-- chunks: 7792  (reindex 2026-09-02; chunk_id 100%, per-source int)
-- local generic index inspected 2026-09-30: 7842 chunks, including 50 from
-  `test.pdf` absent from the present `source_docs/`. This is an inconsistent local
-  snapshot, not an accepted new corpus baseline; see
-  [corpus refresh gate](../evaluation/corpus-refresh-2026-09-30.md).
-- chunks after GT junk filter: 7276  (`eval/generate_retrieval_gt.py`, `MIN_CHUNK_CHARS=200`)
-- full `index.py` run: ≈54 min, peak ≈3 GB RSS + 4.3 GB swap (docling/torch dominates;
-  embeddings go over the API). The run wipes `chroma_db/` and the docling cache first,
-  so a crashed run restarts from zero.
-- previous: 7718 chunks (reindex 2026-05-30, session 61)
+- documents: 26 НПА (active snapshot `build-x7y10jem`, 2026-12-11, K2-v2 structural chunker + MD table headers)
+- two-collection layout (`config/catalog_docs.yaml`): `documents` = **14 030** normative chunks; `catalogs` = **15 657** tabular rows of `767н.md` (queried on demand with quota `CATALOG_TOP_K=4`)
+- parent sidecar (`parent_context.json` v4, rebuilt offline in 1m17s): `12 260` parents (`1 752` / `14.3%` rule replacements)
+- snapshot build time: `6m12s` (`index.py` builds an isolated verified snapshot; activation is an explicit `CHROMA_DB_PATH` switch)
+- previous baseline (2026-09-02): 12 НТД, 7792 chunks (`chunk_id` 100%, per-source int; 7276 after GT junk filter)
 
 ## department qa
 `src/department_qa/` — separate Q&A stack for units (подразделения), spec
@@ -146,6 +143,19 @@ intent_gate ─(noise)→ END
 - **`evaluate_triage` is a single hard-gate path** (`check_full_triage`: `top_score` / `passage_count` / `keyword_overlap`). On a sufficient verdict it emits a structured `triage_gap` (`TriageGap`/`GapRef`, issue #13) describing which referenced п./ст. are missing from the top-5; the gap is closed in place by appending cross-referenced passages to the tail (no reorder), and escalation to `rag_complex` happens only if the gap stays open. The V8 `_evidence_assess` variant and its `V7_V8_ENABLE_EVIDENCE_ASSESS` flag were removed 2026-09-08 (variant B).
 
 ## metrics
+
+### End-to-end compliance Q&A — `1otruda` benchmark (2026-12-12, 26 НПА `build-x7y10jem`)
+
+Verified stratified practitioner benchmark (`eval/data/1otruda/`, `deepseek/deepseek-v4.1-flash` `effort=low`, `generate_answer=v13`, `query_expand=v4`, `parent_context=rule` v4, commit `50a75f5`, manual legal review). Details: [2026-12-12-1otruda-eval](../evaluation/experiments/2026-12-12-1otruda-eval.md).
+
+| split | cases | PASS | PARTIAL | FAIL | errors / false abstain | cost / query | p50 latency |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `dev` baseline (`e8da9de`) | 49 | 34 (69.4%) | 7 (14.3%) | 8 (16.3%) | 0 / 0 | $0.0044 ($0.214) | 20.3 s |
+| `dev` v2 (`50a75f5`) | 49 | **41 (83.7%)** | 7 (14.3%) | **1 (2.0%)** | 0 / 0 | $0.0039 ($0.191) | 17.4 s |
+| **Frozen `held-out` (`50a75f5`)** | **48** | **44 (91.7%)** | **3 (6.2%)** | **1 (2.1%)** | **0 / 0** | **$0.0039 ($0.188)** | **15.9 s** |
+| `external_only` (absent NPA) | 7 | 6/7 refusal + 1/7 safe general norm w/ caveat | — | 0 hallucinations | 0 / 0 | $0.0031 ($0.022) | 11.5 s |
+
+### Historical generation run (2026-09-23, superseded reference key)
 The generation figures below belong to the 23.09 historical run on the superseded
 reference key. The [28.09 legal audit](../evaluation/golden-set-audit-2026-09-28.md)
 found 15 incorrect and 21 ambiguous references; 8.09/10 is not verified legal accuracy.

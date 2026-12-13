@@ -1,0 +1,796 @@
+{
+  "completed": 20,
+  "provider_cost_usd": 0.15709512,
+  "by_provider": {
+    "fireworks": {
+      "calls": 20,
+      "answered": 19,
+      "empty_length": 1,
+      "provider_cost_usd": 0.15709512
+    }
+  },
+  "results": [
+    {
+      "call": 1,
+      "arm": "fireworks",
+      "request_id": "gen-1793456389-4qVjUnpIBZX6PDy9CfbM",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 32.98193270107731,
+      "content_chars": 2227,
+      "reasoning_chars": 21339,
+      "long_paragraphs": 20,
+      "unique_long_paragraphs": 20,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007586256",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6217,
+        "total_tokens": 20872,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007586256,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0074604
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5552,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007586256,
+      "raw_sha256": "83771773be2d9ff396d80ce150bf3e8520d2ecf772c9293fecc0f49865daeccb"
+    },
+    {
+      "call": 2,
+      "arm": "fireworks",
+      "request_id": "gen-1793456421-du6rYoOYTPmNQsxqrUFX",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 30.855723946820945,
+      "content_chars": 2222,
+      "reasoning_chars": 20122,
+      "long_paragraphs": 28,
+      "unique_long_paragraphs": 28,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007480656",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6129,
+        "total_tokens": 20784,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007480656,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0073548
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5465,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007480656,
+      "raw_sha256": "e380d26fd099050620005aba189040c980138e0b9a7e6b07f6a37967df88093d"
+    },
+    {
+      "call": 3,
+      "arm": "fireworks",
+      "request_id": "gen-1793456452-H5hhWviDVCedQPNOTuqc",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 33.83817410003394,
+      "content_chars": 2236,
+      "reasoning_chars": 22492,
+      "long_paragraphs": 27,
+      "unique_long_paragraphs": 27,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007821456",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6413,
+        "total_tokens": 21068,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007821456,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0076956
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5770,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007821456,
+      "raw_sha256": "734239e804cee9efc9706038fcb7f9efe5928d2cbd616ca504a9d7bcbedd620e"
+    },
+    {
+      "call": 4,
+      "arm": "fireworks",
+      "request_id": "gen-1793456486-vom08uX0hlC08RH4xVlt",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 36.53310372401029,
+      "content_chars": 1814,
+      "reasoning_chars": 17545,
+      "long_paragraphs": 17,
+      "unique_long_paragraphs": 17,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.006268656",
+        "prompt_tokens": 14655,
+        "completion_tokens": 5119,
+        "total_tokens": 19774,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.006268656,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0061428
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4589,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.006268656,
+      "raw_sha256": "cb790e4fa7431aec7af61b83af989aaefc00bc918901aca779f6d1fd67047c61"
+    },
+    {
+      "call": 5,
+      "arm": "fireworks",
+      "request_id": "gen-1793456523-bKZNe0DPjuwwft40o2Aa",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 29.25636011105962,
+      "content_chars": 2647,
+      "reasoning_chars": 19447,
+      "long_paragraphs": 18,
+      "unique_long_paragraphs": 18,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.006935856",
+        "prompt_tokens": 14655,
+        "completion_tokens": 5675,
+        "total_tokens": 20330,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.006935856,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.00681
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4905,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.006935856,
+      "raw_sha256": "eb5411df6b02679e9ceeff8b556dc9248eb4c5a9f2f4630ec0f5375489022827"
+    },
+    {
+      "call": 6,
+      "arm": "fireworks",
+      "request_id": "gen-1793456552-HdPRGekLQTGWSmfBKsvB",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 35.1882896758616,
+      "content_chars": 1703,
+      "reasoning_chars": 24566,
+      "long_paragraphs": 17,
+      "unique_long_paragraphs": 17,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.008331456",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6838,
+        "total_tokens": 21493,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.008331456,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0082056
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6313,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.008331456,
+      "raw_sha256": "19d4b8499692ea6062315a28324704a9e38d19ed551769605a05efb3ea36beaf"
+    },
+    {
+      "call": 7,
+      "arm": "fireworks",
+      "request_id": "gen-1793456587-luetcPKkpfYGwtfD6kBd",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 26.742940801894292,
+      "content_chars": 2443,
+      "reasoning_chars": 13641,
+      "long_paragraphs": 20,
+      "unique_long_paragraphs": 20,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.005435856",
+        "prompt_tokens": 14655,
+        "completion_tokens": 4425,
+        "total_tokens": 19080,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.005435856,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.00531
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3679,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.005435856,
+      "raw_sha256": "5257d29438020de26df5a04533169e157968bdc5eae870fbea3faaff6cad8cd2"
+    },
+    {
+      "call": 8,
+      "arm": "fireworks",
+      "request_id": "gen-1793456614-jzJNXSQWRLn77qMGXf7l",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 40.583250721916556,
+      "content_chars": 2242,
+      "reasoning_chars": 28347,
+      "long_paragraphs": 23,
+      "unique_long_paragraphs": 23,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.009869856",
+        "prompt_tokens": 14655,
+        "completion_tokens": 8120,
+        "total_tokens": 22775,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.009869856,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.009744
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7436,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.009869856,
+      "raw_sha256": "3c602adad93c974bda54a4dc1a8020a7500843a9a773de3f22092103bc93f0fe"
+    },
+    {
+      "call": 9,
+      "arm": "fireworks",
+      "request_id": "gen-1793456654-L9iVO8YH2zhOS228hHQJ",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 33.14013701211661,
+      "content_chars": 2323,
+      "reasoning_chars": 22080,
+      "long_paragraphs": 24,
+      "unique_long_paragraphs": 24,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007822656",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6414,
+        "total_tokens": 21069,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007822656,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0076968
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5732,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007822656,
+      "raw_sha256": "c09f36dcb3d56492ded491b57c0228e102e1264f7041ce583231eca46caffc9c"
+    },
+    {
+      "call": 10,
+      "arm": "fireworks",
+      "request_id": "gen-1793456688-bobDkJHwFkKMdoRnPAxb",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 43.97601646208204,
+      "content_chars": 2666,
+      "reasoning_chars": 30771,
+      "long_paragraphs": 20,
+      "unique_long_paragraphs": 20,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.010207056",
+        "prompt_tokens": 14655,
+        "completion_tokens": 8401,
+        "total_tokens": 23056,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.010207056,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0100812
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7636,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.010207056,
+      "raw_sha256": "72c60d49569081b869b09e91eeba2265a6f9aab9b71a9cce4eb917b9ee529e6f"
+    },
+    {
+      "call": 11,
+      "arm": "fireworks",
+      "request_id": "gen-1793456732-oYhlxd04kpnfR0SnypJb",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 11.006286206888035,
+      "content_chars": 3673,
+      "reasoning_chars": 2742,
+      "long_paragraphs": 9,
+      "unique_long_paragraphs": 9,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.002191056",
+        "prompt_tokens": 14655,
+        "completion_tokens": 1721,
+        "total_tokens": 16376,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.002191056,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0020652
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 647,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.002191056,
+      "raw_sha256": "6c6b77216af8f3b5cc83b0e298d71d20835ab0a5e8f312386ff95d64782ced33"
+    },
+    {
+      "call": 12,
+      "arm": "fireworks",
+      "request_id": "gen-1793456743-qfW9XanQVVTVCRaLqHnI",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 33.04169839899987,
+      "content_chars": 2458,
+      "reasoning_chars": 20144,
+      "long_paragraphs": 21,
+      "unique_long_paragraphs": 21,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007057056",
+        "prompt_tokens": 14655,
+        "completion_tokens": 5776,
+        "total_tokens": 20431,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007057056,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0069312
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5086,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007057056,
+      "raw_sha256": "22002c8fb4d5135e2c4f6abcbb72f29bed7d562b4ebea0b43884eb22e9b08050"
+    },
+    {
+      "call": 13,
+      "arm": "fireworks",
+      "request_id": "gen-1793456776-fHpYaDJmn8G0Rqmmk09g",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 36.59588773897849,
+      "content_chars": 1890,
+      "reasoning_chars": 25531,
+      "long_paragraphs": 10,
+      "unique_long_paragraphs": 10,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.008432256",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6922,
+        "total_tokens": 21577,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.008432256,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0083064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6333,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.008432256,
+      "raw_sha256": "fce460f5ba82f067309c23924b6403ce4698247f0de346e1e0e3d71e488bf9b6"
+    },
+    {
+      "call": 14,
+      "arm": "fireworks",
+      "request_id": "gen-1793456813-WhV5ozR0uqaZICzxROl5",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 32.58020714810118,
+      "content_chars": 2349,
+      "reasoning_chars": 23654,
+      "long_paragraphs": 26,
+      "unique_long_paragraphs": 26,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007882656",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6464,
+        "total_tokens": 21119,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007882656,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0077568
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5819,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007882656,
+      "raw_sha256": "8f29d4158ce5c6aa559cf1c9fe8ec3e5b0ad76b2857b912ce17afcc2b4c17e44"
+    },
+    {
+      "call": 15,
+      "arm": "fireworks",
+      "request_id": "gen-1793456845-TNqdWMlbBvYmPU3nQFMs",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 13.001675514969975,
+      "content_chars": 2801,
+      "reasoning_chars": 6736,
+      "long_paragraphs": 29,
+      "unique_long_paragraphs": 29,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.003033456",
+        "prompt_tokens": 14655,
+        "completion_tokens": 2423,
+        "total_tokens": 17078,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.003033456,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0029076
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1586,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.003033456,
+      "raw_sha256": "03862e803221fd83fcb6593cc57dffaa383eeca68d5ffef27b29c51ec69ff88e"
+    },
+    {
+      "call": 16,
+      "arm": "fireworks",
+      "request_id": "gen-1793456858-8drZjyRyDKFwTvpmdfLT",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 35.85957273514941,
+      "content_chars": 3629,
+      "reasoning_chars": 22224,
+      "long_paragraphs": 25,
+      "unique_long_paragraphs": 25,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.008515056",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6991,
+        "total_tokens": 21646,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.008515056,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0083892
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5947,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.008515056,
+      "raw_sha256": "1e03292ecd2b22f7165c7c8ff6ffb200e2a565647fb7d1810901349b255dd545"
+    },
+    {
+      "call": 17,
+      "arm": "fireworks",
+      "request_id": "gen-1793456894-eMujZdm2q62P5JNU0Yvm",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 28.794269495876506,
+      "content_chars": 2396,
+      "reasoning_chars": 19101,
+      "long_paragraphs": 27,
+      "unique_long_paragraphs": 27,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.007439856",
+        "prompt_tokens": 14655,
+        "completion_tokens": 6095,
+        "total_tokens": 20750,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.007439856,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.007314
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5354,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.007439856,
+      "raw_sha256": "23362ac9f030218df9761da6156f8b6afc90345103f8a85e4b77cfa02f5c7a15"
+    },
+    {
+      "call": 18,
+      "arm": "fireworks",
+      "request_id": "gen-1793456922-mDodZW6LxCYGYUIMJI2T",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 27.44947059918195,
+      "content_chars": 1906,
+      "reasoning_chars": 17583,
+      "long_paragraphs": 26,
+      "unique_long_paragraphs": 26,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.006694656",
+        "prompt_tokens": 14655,
+        "completion_tokens": 5474,
+        "total_tokens": 20129,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.006694656,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0065688
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4883,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.006694656,
+      "raw_sha256": "5076dc0e12c743a4f51f8323fd4ed9c0acc80e0a3819165e239830334060f82a"
+    },
+    {
+      "call": 19,
+      "arm": "fireworks",
+      "request_id": "gen-1793456950-uWg1knKXyGgvaHGYMIxj",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "stop",
+      "elapsed_sec": 36.376358431065455,
+      "content_chars": 3095,
+      "reasoning_chars": 24591,
+      "long_paragraphs": 22,
+      "unique_long_paragraphs": 22,
+      "max_exact_paragraph_occurrences": 1,
+      "usage": {
+        "cost": "0.008763456",
+        "prompt_tokens": 14655,
+        "completion_tokens": 7198,
+        "total_tokens": 21853,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.008763456,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0086376
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6307,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.008763456,
+      "raw_sha256": "da0d699ea64d8d960e246885eea9c9488a2c675c911a9bdae6d870c8d443a379"
+    },
+    {
+      "call": 20,
+      "arm": "fireworks",
+      "request_id": "gen-1793456986-KFdAeSnFeWmAMLBRS8pe",
+      "actual_provider": "Fireworks",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "finish_reason": "length",
+      "elapsed_sec": 66.55085180304013,
+      "content_chars": 0,
+      "reasoning_chars": 68081,
+      "long_paragraphs": 271,
+      "unique_long_paragraphs": 54,
+      "max_exact_paragraph_occurrences": 35,
+      "usage": {
+        "cost": "0.019325856",
+        "prompt_tokens": 14655,
+        "completion_tokens": 16000,
+        "total_tokens": 30655,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 14526,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.019325856,
+          "upstream_inference_prompt_cost": 0.000125856,
+          "upstream_inference_completions_cost": 0.0192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 16000,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "provider_cost_usd": 0.019325856,
+      "raw_sha256": "1753cb33f3389f879a5d38d74367fd86a29d4723807389ef86c9a1bb91582efd"
+    }
+  ],
+  "quality_evaluated": false,
+  "direct_fireworks_tested": false
+}

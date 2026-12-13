@@ -1,0 +1,23 @@
+{
+  "offline_gate": {
+    "passed": 2011,
+    "failed": 2,
+    "known_failures": [
+      "tests/v7/test_runner.py::TestWiring::test_default_writer_appends_to_the_configured_journal",
+      "tests/v7/test_runner.py::TestWiring::test_jsonl_stays_the_default_writer"
+    ],
+    "xfailed": 3,
+    "deselected": 5,
+    "log": "/tmp/jev-evidence-offline-gate.log"
+  },
+  "new_tests_passed": 13,
+  "black": "passed",
+  "ruff": "passed",
+  "check_docs_ci": "passed",
+  "git_diff_check": "passed",
+  "prepared_cases": 16,
+  "prepared_requests": 223,
+  "new_paid_calls": 0,
+  "corpus_chunks": 12977,
+  "corpus_sources": 19
+}

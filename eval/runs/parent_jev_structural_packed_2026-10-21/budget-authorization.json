@@ -1,0 +1,14 @@
+{
+  "authorized_total_usd": 0.04,
+  "previous_runs_provider_cost_usd": {
+    "parent_jev_openrouter_probe_2026-10-21": 0.00316113,
+    "parent_jev_expanded_probe_2026-10-21": 0.005308842,
+    "parent_jev_G079_diagnosis_2026-10-21": 0.002041872
+  },
+  "previous_total_usd": 0.010511844,
+  "this_run_ceiling_usd": 0.029488156,
+  "reserve_per_request_usd": 0.012,
+  "scope": "16 prepared cases / 228 Jev selection requests only; no answer generation or judges",
+  "authorized_by": "Petr, current console conversation: разрешаю",
+  "started_at_utc": "2026-10-21T19:24:35.193809+00:00"
+}

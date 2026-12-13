@@ -1,0 +1,182 @@
+{
+  "stage": "expanded All context → Jev → literal subset, no re-expansion",
+  "requested_model": "typesafe/jev-1.14",
+  "served_models": [
+    "typesafe/jev-1.14-20261014"
+  ],
+  "case_count": 8,
+  "candidate_passages": 148,
+  "provider_cost_usd": 0.005308842,
+  "input_tokens": 126401,
+  "serial_request_elapsed_sec": 3.2667763090576045,
+  "request_elapsed_p50_sec": 0.39337506250012666,
+  "initial_threshold": 0.35,
+  "offline_diagnostic_threshold": 0.25,
+  "default_threshold_changed": false,
+  "thresholds": [
+    {
+      "threshold": 0.25,
+      "selected_passages": 85,
+      "prompt_chars_before": 231562,
+      "prompt_chars_after": 151067,
+      "prompt_chars_reduction_fraction": 0.34761748473411014
+    },
+    {
+      "threshold": 0.35,
+      "selected_passages": 57,
+      "prompt_chars_before": 231562,
+      "prompt_chars_after": 125878,
+      "prompt_chars_reduction_fraction": 0.45639612717112477
+    }
+  ],
+  "targeted_text_controls": [
+    {
+      "threshold": 0.25,
+      "case_id": "G043",
+      "check": "minimum commission",
+      "parent_id": "2464.md::item:72:77",
+      "text_witness": "не менее 3",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.25,
+      "case_id": "G044",
+      "check": "periodicity",
+      "parent_id": "2464.md::item:59:64",
+      "text_witness": "3 года",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.25,
+      "case_id": "G058",
+      "check": "primary briefing",
+      "parent_id": "2464.md::item:13:18",
+      "text_witness": "Первичный инструктаж",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.25,
+      "case_id": "G058",
+      "check": "internship sequence",
+      "parent_id": "2464.md::item:25:30",
+      "text_witness": "прошедшие",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.25,
+      "case_id": "G005",
+      "check": "item:16",
+      "parent_id": "2464.md::item:16:21",
+      "text_witness": "Внеплановый инструктаж",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.25,
+      "case_id": "G005",
+      "check": "item:17 exception",
+      "parent_id": "2464.md::item:17:22",
+      "text_witness": "может не проводиться",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.25,
+      "case_id": "G079",
+      "check": "chair rule",
+      "parent_id": "426-ФЗ.pdf::article:9:9",
+      "text_witness": "Комиссию возглавляет работодатель или его представитель.",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.35,
+      "case_id": "G043",
+      "check": "minimum commission",
+      "parent_id": "2464.md::item:72:77",
+      "text_witness": "не менее 3",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.35,
+      "case_id": "G044",
+      "check": "periodicity",
+      "parent_id": "2464.md::item:59:64",
+      "text_witness": "3 года",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.35,
+      "case_id": "G058",
+      "check": "primary briefing",
+      "parent_id": "2464.md::item:13:18",
+      "text_witness": "Первичный инструктаж",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.35,
+      "case_id": "G058",
+      "check": "internship sequence",
+      "parent_id": "2464.md::item:25:30",
+      "text_witness": "прошедшие",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.35,
+      "case_id": "G005",
+      "check": "item:16",
+      "parent_id": "2464.md::item:16:21",
+      "text_witness": "Внеплановый инструктаж",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.35,
+      "case_id": "G005",
+      "check": "item:17 exception",
+      "parent_id": "2464.md::item:17:22",
+      "text_witness": "может не проводиться",
+      "present_in_all": true,
+      "present_after_selection": true
+    },
+    {
+      "threshold": 0.35,
+      "case_id": "G079",
+      "check": "chair rule",
+      "parent_id": "426-ФЗ.pdf::article:9:9",
+      "text_witness": "Комиссию возглавляет работодатель или его представитель.",
+      "present_in_all": true,
+      "present_after_selection": false
+    }
+  ],
+  "findings": [
+    {
+      "case_id": "G079",
+      "candidate_id": 13,
+      "parent_id": "426-ФЗ.pdf::article:9:9",
+      "noul": 0.25,
+      "kept_at_035": false,
+      "kept_at_025": true,
+      "other_problem": "1206.md::item:16:21, occupational-disease commission, scores 0.36 and is retained at both thresholds"
+    }
+  ],
+  "quality_measured": false,
+  "generation_calls": 0,
+  "judges_called": 0,
+  "limitations": [
+    "Eight development cases, one sample per stage",
+    "0.25 examined after inspecting known G079 failure; not independently validated",
+    "Targeted text controls are incomplete diagnostics, not a quality score",
+    "Both stages preserve bounded All windows, not necessarily complete legal units",
+    "Stage-specific policy wording and parent heading metadata also changed",
+    "Net generation cost and final-answer quality remain unmeasured"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "arm": "low",
+  "prompt_sha256": "914bced71625ca447479c6dd56324ab3472eb216e808f86c61e065b654d11459",
+  "elapsed_sec": 46.29294775001472,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 15253,
+    "completion_tokens": 16000,
+    "reasoning_tokens": 16000,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.0135306108
+  },
+  "finish_reason": "length",
+  "answer": "",
+  "response": {
+    "content": "",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 16000,
+        "prompt_tokens": 15253,
+        "total_tokens": 31253,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 16000,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 15124,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.0135306108,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.0135306108,
+          "upstream_inference_prompt_cost": 9.06108e-05,
+          "upstream_inference_completions_cost": 0.01344
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792663281-u0KnbdWhK2s3oksCP7PB",
+      "finish_reason": "length",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1630e-e008-7ae2-a885-6a042c25572c-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 15253,
+      "output_tokens": 16000,
+      "total_tokens": 31253,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 15124,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 16000
+      }
+    }
+  }
+}

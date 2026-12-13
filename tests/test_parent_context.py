@@ -292,6 +292,35 @@ def test_sidecar_builder_uses_sources_and_omits_unaligned(tmp_path):
     assert set(sidecar.entries["law.md"]) == {"0", "2"}
     assert sidecar.entries["law.md"]["0"].parent_id == "law.md::article:1:0"
     assert sidecar.entries["law.md"]["2"].parent_id == "law.md::article:2:1"
+    assert sidecar.entries["law.md"]["0"].rule is not None
+
+    # CLI output override must leave the snapshot itself untouched.
+    import subprocess
+    import sys
+
+    destination = tmp_path / "external" / "parent_context.json"
+    before = {p.name: p.read_bytes() for p in snapshot.iterdir()}
+    subprocess.run(
+        [
+            sys.executable,
+            "scripts/build_parent_sidecar.py",
+            "--snapshot",
+            str(snapshot),
+            "--source-docs",
+            str(sources),
+            "--output",
+            str(destination),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert (
+        json.loads(destination.read_text())["snapshot_sha256"]
+        == sidecar.snapshot_sha256
+    )
+    assert {p.name: p.read_bytes() for p in snapshot.iterdir()} == before
 
 
 def test_logical_hash_and_key_ignore_physical_changes(sidecar):
@@ -534,3 +563,226 @@ def test_sidecar_builder_marks_capped_norm(tmp_path):
     entry = build_sidecar(snapshot, sources).entries["law.md"]["1"]
     assert len(entry.text) <= 3000
     assert entry.truncated is True
+
+
+@pytest.fixture
+def rule_sidecar(sidecar, monkeypatch):
+    from src.indexing import parent_context as parents
+    from src.indexing.parent_rule import build_rule_features
+    from src.indexing.parents.norms import Norm
+
+    path, write = sidecar
+    monkeypatch.setattr(v7_config, "PARENT_CONTEXT_MODE", "rule")
+
+    def prepare(child, paragraphs, meta=None, window=None):
+        row = {**passage(), "text": child}
+        row["metadata"].update(meta or {})
+        norm = Norm("law", "item", "1", tuple(paragraphs), 0)
+        text = window or norm.text
+        features = build_rule_features(row["metadata"], child, norm, text)
+        write(
+            entries={
+                "law": {
+                    "1": {
+                        "parent_id": norm.id,
+                        "text": text,
+                        "snapshot_sha256": parents.snapshot_hash(path),
+                        "rule": features.model_dump(),
+                    }
+                }
+            }
+        )
+        return row
+
+    return prepare
+
+
+@pytest.mark.parametrize("case", ["list", "complete", "table", "boundary"])
+def test_rule_packing_decides_from_structural_evidence(rule_sidecar, case):
+    intro = "1. Обучение проходят следующие работники:"
+    items = ["а) руководители организации;", "б) специалисты по охране труда."]
+    if case == "list":
+        child, paragraphs, meta = items[0], [intro, *items], {"element_type": "text"}
+    elif case == "boundary":
+        child, paragraphs, meta = intro, [intro, *items], {}
+    elif case == "table":
+        paragraphs = [
+            "| Работники | Срок |",
+            "| --- | --- |",
+            "| Руководители | 3 года |",
+        ]
+        child, meta = paragraphs[-1], {"element_type": "table", "table_row_id": 1}
+    else:
+        child = "1. Повторный инструктаж проводится каждые шесть месяцев."
+        paragraphs, meta = [child, "Примечание: утверждено работодателем."], {
+            "element_type": "list_item"
+        }
+    row = rule_sidecar(child, paragraphs, meta)
+    before = copy.deepcopy(row)
+    result = packed([row])
+    expected = int(case != "complete")
+    assert result["parent_context"]["replaced"] == expected
+    assert result["parent_context"]["children"] == 1 - expected
+    assert result["final_context"][0]["text"] == (
+        "\n".join(paragraphs) if expected else child
+    )
+    assert row == before
+
+
+def test_rule_legacy_sidecar_keeps_child(sidecar, monkeypatch):
+    _, write = sidecar
+    write()
+    monkeypatch.setattr(v7_config, "PARENT_CONTEXT_MODE", "rule")
+    assert packed([passage()])["final_context"] == [passage()]
+
+
+@pytest.mark.parametrize("change", ["text", "metadata", "cap"])
+def test_rule_stale_evidence_or_clipped_intro_keeps_child(
+    rule_sidecar, monkeypatch, change
+):
+    intro = "1. Обучение проходят следующие работники:"
+    item = "а) руководители организации;"
+    row = rule_sidecar(item, [intro, item])
+    if change == "text":
+        row["text"] += " Дополнительное доказательство."
+    elif change == "metadata":
+        row["metadata"]["part"] = "99"
+    else:
+        monkeypatch.setattr(v7_config, "PARENT_MAX_CHARS", 20)
+    assert packed([row])["final_context"] == [row]
+
+
+def test_rule_cache_separates_modes_but_off_ignores_mode(sidecar, monkeypatch):
+    _, write = sidecar
+    write()
+    rows, cache = [passage()], {}
+    all_key = pack.candidate_version(rows, {}, "query")
+    assert packed(rows, cache=cache)["parent_context"]["replaced"] == 1
+    monkeypatch.setattr(v7_config, "PARENT_CONTEXT_MODE", "rule")
+    assert pack.candidate_version(rows, {}, "query") != all_key
+    assert packed(rows, cache=cache)["parent_context"]["replaced"] == 0
+    monkeypatch.setattr(v7_config, "PARENT_CONTEXT_ENABLE", False)
+    off_key = pack.candidate_version(rows, {}, "query")
+    monkeypatch.setattr(v7_config, "PARENT_CONTEXT_MODE", "all")
+    assert pack.candidate_version(rows, {}, "query") == off_key
+
+
+def test_external_sidecar_loaded_without_snapshot_write(sidecar, monkeypatch, tmp_path):
+    path, write = sidecar
+    write()
+    external = tmp_path / "external.json"
+    (path / "parent_context.json").rename(external)
+    monkeypatch.setattr(v7_config, "PARENT_SIDECAR_PATH", str(external))
+    assert packed([passage()])["final_context"][0]["text"] == "Parent text"
+    original_key = pack.candidate_version([passage()], {}, "query")
+    external.write_text("{")
+    assert pack.candidate_version([passage()], {}, "query") != original_key
+    assert packed([passage()])["final_context"] == [passage()]
+
+
+def test_rule_config_defaults_and_env_validation(monkeypatch):
+    from pydantic import ValidationError
+
+    assert V7Config(_env_file=None).PARENT_CONTEXT_MODE == "all"
+    assert V7Config(_env_file=None).PARENT_SIDECAR_PATH == ""
+    monkeypatch.setenv("V7_PARENT_CONTEXT_MODE", "rule")
+    assert V7Config(_env_file=None).PARENT_CONTEXT_MODE == "rule"
+    monkeypatch.setenv("V7_PARENT_CONTEXT_MODE", "guess")
+    with pytest.raises(ValidationError):
+        V7Config(_env_file=None)
+
+
+def test_item_parent_puts_clause_number_into_fragment_header(sidecar):
+    # G058: «13. Первичный инструктаж…» opened the fragment, the answer cited only
+    # [Фрагмент 6]; the header is what the model copies into its citations.
+    from src.v7.context_format import format_generation_context
+
+    _, write = sidecar
+    write([(1, "law::item:13:18", "13. Первичный инструктаж")])
+    result = packed([passage()])["final_context"][0]
+    assert result["metadata"]["clause"] == "13"
+    assert "Пункт: 13; Реквизит: law п.13]" in format_generation_context([result])
+
+
+@pytest.mark.parametrize(
+    "parent_id", ["law::article:5:5", "law::preamble::0", "p1", "law::item::3"]
+)
+def test_non_item_parent_adds_no_clause(sidecar, parent_id):
+    _, write = sidecar
+    write([(1, parent_id, "Parent text")])
+    result = packed([passage()])["final_context"][0]
+    assert "clause" not in result["metadata"]
+
+
+def test_window_from_inside_a_huge_item_adds_no_clause(sidecar):
+    # 223н п. 10 swallows the classifier table: a window from its middle is not «п. 10».
+    _, write = sidecar
+    write(
+        [(1, "law::item:10:274", "11.1 вследствие необеспеченности ими работодателем")]
+    )
+    result = packed([passage()])["final_context"][0]
+    assert "clause" not in result["metadata"]
+
+
+def test_rule_mode_expands_compact_parent_when_two_children_hit(sidecar, monkeypatch):
+    """G156: two distinct chunks of compact п. 54 in rule mode merge into full parent."""
+    from src.indexing import parent_context as parents
+    from src.indexing.parent_rule import build_rule_features
+    from src.indexing.parents.norms import Norm
+
+    p_head = "54. Руководитель организации организует ремонт и обслуживание систем."
+    p_mid1 = "При монтаже и ремонте соблюдаются проектные решения."
+    p_mid2 = "На объекте хранится техническая документация на системы."
+    p_tail = "Правообладатель обеспечивает ежегодные испытания сверх срока службы."
+    norm = Norm("1479", "item", "54", (p_head, p_mid1, p_mid2, p_tail), 0)
+
+    c119 = {**passage(119, "1479"), "text": p_mid1}
+    c120 = {**passage(120, "1479"), "text": p_mid2}
+    f119 = build_rule_features(c119["metadata"], p_mid1, norm, norm.text)
+    f120 = build_rule_features(c120["metadata"], p_mid2, norm, norm.text)
+    assert not f119.missing_list_intro and not f120.missing_list_intro
+
+    path, write = sidecar
+    digest = parents.snapshot_hash(path)
+    write(
+        version=3,
+        norms={
+            "1479": {
+                "1479::item:54:59": {
+                    "kind": "item",
+                    "number": "54",
+                    "text": norm.text,
+                }
+            }
+        },
+        entries={
+            "1479": {
+                "119": {
+                    "parent_id": "1479::item:54:59",
+                    "text": norm.text,
+                    "snapshot_sha256": digest,
+                    "rule": f119.model_dump(),
+                },
+                "120": {
+                    "parent_id": "1479::item:54:59",
+                    "text": norm.text,
+                    "snapshot_sha256": digest,
+                    "rule": f120.model_dump(),
+                },
+            }
+        },
+    )
+    monkeypatch.setattr(v7_config, "PARENT_CONTEXT_MODE", "rule")
+
+    # Single clean child stays child in rule mode.
+    single = packed([c119])
+    assert single["parent_context"]["replaced"] == 0
+    assert single["final_context"][0]["text"] == p_mid1
+
+    # Two distinct children from the same compact parent merge into the full norm.
+    merged = packed([c119, c120])
+    assert len(merged["final_context"]) == 1
+    assert merged["parent_context"]["replaced"] == 1
+    assert merged["parent_context"]["deduplicated"] == 1
+    assert p_tail in merged["final_context"][0]["text"]
+    assert merged["final_context"][0]["metadata"]["child_chunk_ids"] == [119, 120]

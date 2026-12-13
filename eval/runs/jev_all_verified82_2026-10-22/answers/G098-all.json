@@ -1,0 +1,83 @@
+{
+  "case_id": "G098",
+  "arm": "all",
+  "status": "generation_failed",
+  "generation_calls": 1,
+  "answer": "",
+  "finish_reason": "length",
+  "elapsed_sec": 47.16117740399204,
+  "usage": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "node": "generate",
+    "prompt_tokens": 15924,
+    "completion_tokens": 16000,
+    "reasoning_tokens": 16000,
+    "provider": "Fireworks",
+    "provider_cost_usd": 0.0161909244
+  },
+  "provider_cost_usd": 0.0161909244,
+  "prompt_sha256": "72f4e9a6d6404dd13f90aa180541ea6f87077101a4afaac06fb377bdd57d3250",
+  "response": {
+    "content": "",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 16000,
+        "prompt_tokens": 15924,
+        "total_tokens": 31924,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 16000,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0
+        },
+        "compute_units": null,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 2882,
+          "image_tokens": null,
+          "text_tokens": null,
+          "video_tokens": 0
+        },
+        "cost": 0.0161909244,
+        "is_byok": false,
+        "cost_details": {
+          "upstream_inference_cost": 0.0161909244,
+          "upstream_inference_prompt_cost": 0.0027509244,
+          "upstream_inference_completions_cost": 0.01344
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "system_fingerprint": null,
+      "id": "gen-1792668520-utGx4q5NmVg2YGONQLN8",
+      "finish_reason": "length",
+      "logprobs": null,
+      "openrouter_provider": "Fireworks"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a1635e-cf0c-78a3-9659-ec8bdd7fb22d-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 15924,
+      "output_tokens": 16000,
+      "total_tokens": 31924,
+      "input_token_details": {
+        "audio": 0,
+        "cache_read": 2882,
+        "cache_creation": 0
+      },
+      "output_token_details": {
+        "audio": 0,
+        "reasoning": 16000
+      }
+    }
+  }
+}

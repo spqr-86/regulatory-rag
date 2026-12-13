@@ -1,0 +1,35 @@
+{
+  "ready": true,
+  "selection_sha256": "b0ac4d3c17393c98d158e0d14ecda2339c87e5ec828bab0988b3bc4eed243cf9",
+  "reviewer": "Codex; post-selection controls, no reference information sent to Jev",
+  "checks": {
+    "all_available_article_220_blocks": true,
+    "paragraph_20_intact": true,
+    "table_23_contact_and_periodicity": true,
+    "table_23_other_recorded_cells": true,
+    "only_whole_recorded_blocks": true
+  },
+  "article_220_block_ids": [
+    2,
+    19,
+    20,
+    21,
+    22
+  ],
+  "manual_additions": [],
+  "dropped_related_provisions": [
+    {
+      "original_fragment": 9,
+      "provision": "29n paragraph 4: provider/procedure/periodicity"
+    },
+    {
+      "original_fragment": 23,
+      "provision": "29n paragraph 18: periodicity and deferral exceptions"
+    },
+    {
+      "original_fragment": 26,
+      "provision": "29n paragraph 21: list fields"
+    }
+  ],
+  "limits": "These controls preserve the core reference evidence for this scope question, not universal legal completeness. No thresholds or selected IDs were changed after inspecting scores."
+}

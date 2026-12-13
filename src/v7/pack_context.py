@@ -10,6 +10,7 @@ import hashlib
 import inspect
 import json
 import logging
+import re
 from dataclasses import asdict, dataclass
 from typing import Callable, Dict, List, Optional
 
@@ -30,6 +31,32 @@ from src.v7.nlp_core import passage_identity
 # Key invariant: порядок пассажей не влияет, их текст влияет.
 
 _SEP = "|"
+_FOOTNOTE_PREFIX_RE = re.compile(r"^\s*(?:-{3,}\s*(?:<\d+>|\(\d+\)|\*+)|<\d+>)\s+")
+
+
+def _dedup_repeated_footnotes(passages: List[dict]) -> List[dict]:
+    """Collapse identical numbered footnotes within one source before slot capping.
+
+    Regulatory PDFs (e.g. 223н.pdf) repeat the exact same footnote under many
+    footnote numbers (<3>, <4>, <12>, <14>), crowding out substantive clauses.
+    Non-footnote passages pass through untouched.
+    """
+    seen_footnotes: set[tuple[str, str]] = set()
+    result: List[dict] = []
+    for p in passages:
+        text = p.get("text", "")
+        m = _FOOTNOTE_PREFIX_RE.match(text)
+        if m:
+            body = " ".join(text[m.end() :].split()).lower()
+            if body:
+                key = (_passage_source(p), body)
+                if key in seen_footnotes:
+                    continue
+                seen_footnotes.add(key)
+        result.append(p)
+    return result
+
+
 # Надбавка на заголовок чанка ("[3] (HIGH) [Источник: …; Раздел: …]"),
 # который bridge приписывает каждому пассажу. Без неё бюджет упаковки
 # систематически занижает размер промпта.
@@ -109,7 +136,11 @@ def candidate_version(
         + (query or "")
     )
     if v7_config.PARENT_CONTEXT_ENABLE:
-        raw += _SEP + parent_cache_version(v7_config.PARENT_MAX_CHARS)
+        raw += _SEP + parent_cache_version(
+            v7_config.PARENT_MAX_CHARS,
+            mode=v7_config.PARENT_CONTEXT_MODE,
+            sidecar_path=v7_config.PARENT_SIDECAR_PATH,
+        )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -138,7 +169,12 @@ def _merge_new_at_tail(base: List[dict], expanded: List[dict]) -> List[dict]:
     отсечь найденный expander-ом текст пункта раньше нерелевантных соседей.
     """
     seen = {(_passage_source(p), p.get("text", "")) for p in base}
-    tail = [p for p in expanded if (_passage_source(p), p.get("text", "")) not in seen]
+    tail = []
+    for passage in expanded:
+        key = (_passage_source(passage), passage.get("text", ""))
+        if key not in seen:
+            seen.add(key)
+            tail.append(passage)
 
     # Стабильный greedy-проход: переносим вперёд только пассажи, которые
     # уменьшают множество открытых ссылок из исходного top-5. Порядок base и
@@ -164,7 +200,13 @@ def _merge_new_at_tail(base: List[dict], expanded: List[dict]) -> List[dict]:
         resolve_in.append(passage)
         open_refs = chosen_open
 
-    return list(base) + prioritized + remaining
+    core_base = [
+        p for p in base if (p.get("metadata") or {}).get("corpus_role") != "catalog"
+    ]
+    catalog_base = [
+        p for p in base if (p.get("metadata") or {}).get("corpus_role") == "catalog"
+    ]
+    return core_base + prioritized + catalog_base + remaining
 
 
 def pack_context(
@@ -214,11 +256,17 @@ def pack_context(
             status = "degraded"
             working = copy.deepcopy(passages)
 
+    working = _dedup_repeated_footnotes(working)
+
     parent_stats = None
     if v7_config.PARENT_CONTEXT_ENABLE:
         parent_stats = ParentStats()
         working = replace_parents(
-            working, v7_config.PARENT_MAX_CHARS, stats=parent_stats
+            working,
+            v7_config.PARENT_MAX_CHARS,
+            stats=parent_stats,
+            mode=v7_config.PARENT_CONTEXT_MODE,
+            sidecar_path=v7_config.PARENT_SIDECAR_PATH,
         )
 
     packed = [{**p, "text": sanitize_for_llm(p.get("text", ""))} for p in working]

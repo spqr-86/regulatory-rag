@@ -28,6 +28,7 @@ from eval.judges.citations import (
     judge_citations,
 )
 from eval.ls.evaluators import _result, _target_failed
+from eval.ls.policy import is_oos
 
 PROMPT_PATH = (
     Path(__file__).resolve().parent.parent / "prompts" / "judge_correctness.md"
@@ -55,7 +56,8 @@ def _quotable(text: str) -> str:
     # The judge drops "[Фрагмент N]" markers and may cut the final full stop (G022);
     # it also drops markdown bold (G056).
     text = _FRAGMENT_MARKER.sub("", text).replace("*", "")
-    return _normalize(text).rstrip(".")
+    # Whitespace drops out entirely: the judge glues "от 28.01" into "от28.01" (G097).
+    return "".join(_normalize(text).rstrip(".").split())
 
 
 _WORD = re.compile(r"\w+")
@@ -191,7 +193,7 @@ def make_correctness_evaluator(llm) -> Callable:
     def correctness(inputs: dict, outputs: dict, reference_outputs: dict) -> list[dict]:
         if _target_failed(outputs):
             return _both_none("target_error")
-        if reference_outputs.get("oos_type"):
+        if is_oos(reference_outputs):
             # The right answer is a refusal; oos_handled scores it.
             return _both_none("oos")
         forbidden_claims = (reference_outputs.get("forbidden_claims") or "").strip()
@@ -213,17 +215,22 @@ def make_correctness_evaluator(llm) -> Callable:
             forbidden_claims=forbidden_claims,
             answer=answer,
         )
-        reply = llm.invoke(template.format_messages(**variables.model_dump()))
-        try:
-            verdict = parse_verdict(
-                _reply_text(reply),
-                answer,
-                variables.ground_truth,
-                variables.ground_truth_extra,
-            )
-        except JudgeFormatError as exc:
-            # A judge error, not an answer error: excluded from the rates.
-            return _both_none(f"judge_format_error: {exc}")
+        messages = template.format_messages(**variables.model_dump())
+        # One fresh ask after a broken format (rejudge 19.10: 10/75 off-contract, all
+        # judge slips); both calls go through the audit. Transport errors still raise.
+        for attempt in range(2):
+            try:
+                verdict = parse_verdict(
+                    _reply_text(llm.invoke(messages)),
+                    answer,
+                    variables.ground_truth,
+                    variables.ground_truth_extra,
+                )
+                break
+            except JudgeFormatError as exc:
+                if attempt:
+                    # A judge error, not an answer error: excluded from the rates.
+                    return _both_none(f"judge_format_error: {exc}")
         return [
             _result("correctness", int(verdict["correct"]), verdict["comment"]),
             _forbidden_claim(verdict["forbidden_claims_asserted"], forbidden_claims),
@@ -249,7 +256,7 @@ def make_citations_evaluator(llm) -> Callable:
     def citations(inputs: dict, outputs: dict, reference_outputs: dict) -> list[dict]:
         if _target_failed(outputs):
             return skipped("target_error")
-        if reference_outputs.get("oos_type"):
+        if is_oos(reference_outputs):
             return skipped("oos")
         answer = (outputs.get("answer") or "").strip()
         if not answer:

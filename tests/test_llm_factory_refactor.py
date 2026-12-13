@@ -164,6 +164,25 @@ def test_openrouter_reasoning_effort_defaults_to_low():
 
 
 @pytest.mark.unit
+def test_openrouter_caps_output_by_default(monkeypatch):
+    import src.infra.llm_factory as lf
+    from config.settings import Settings
+
+    cap = Settings.model_fields["OPENROUTER_MAX_TOKENS"].default
+    assert cap == 16000
+    monkeypatch.setattr(lf.settings, "OPENROUTER_MAX_TOKENS", cap)
+    assert _openrouter_kwargs(monkeypatch)["max_tokens"] == cap
+
+
+@pytest.mark.unit
+def test_openrouter_explicit_cap_overrides_shared_cap(monkeypatch):
+    import src.infra.llm_factory as lf
+
+    monkeypatch.setattr(lf.settings, "OPENROUTER_MAX_TOKENS", 16000)
+    assert _openrouter_kwargs(monkeypatch, max_tokens=24000)["max_tokens"] == 24000
+
+
+@pytest.mark.unit
 def test_openrouter_unset_controls_leave_request_unchanged(monkeypatch):
     """Controls explicitly unset → no reasoning/max_tokens/provider fields."""
     import src.infra.llm_factory as lf

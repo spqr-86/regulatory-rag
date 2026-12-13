@@ -21,27 +21,40 @@ GLOSSARY_PATH = Path(__file__).parent.parent / "config" / "term_glossary.yaml"
 
 
 @lru_cache(maxsize=2)
-def load_glossary(path: str = str(GLOSSARY_PATH)) -> dict[str, str]:
-    """Load {short_term: official_term} from the glossary YAML. Cached per path."""
+def _load_glossary_entries(
+    path: str = str(GLOSSARY_PATH),
+) -> tuple[tuple[str, str, bool], ...]:
+    """Load (term, official_term, case_sensitive) tuples from YAML. Cached per path."""
     p = Path(path)
     if not p.exists():
         logger.warning("Term glossary not found at %s", p)
-        return {}
+        return ()
     try:
         with open(p, encoding="utf-8") as f:
             data = yaml.safe_load(f)
         terms = data.get("terms", {}) if data else {}
-        return {
-            key.lower(): val["official"]
-            for key, val in terms.items()
-            if "official" in val
-        }
+        entries: list[tuple[str, str, bool]] = []
+        for key, val in terms.items():
+            if not isinstance(val, dict) or "official" not in val:
+                continue
+            case_sensitive = bool(val.get("case_sensitive", False))
+            term = str(key) if case_sensitive else str(key).lower()
+            entries.append((term, str(val["official"]), case_sensitive))
+        return tuple(entries)
     except Exception as e:
         logger.error("Failed to load glossary: %s", e)
-        return {}
+        return ()
 
 
-def _make_term_pattern(term: str) -> re.Pattern:
+@lru_cache(maxsize=2)
+def load_glossary(path: str = str(GLOSSARY_PATH)) -> dict[str, str]:
+    """Load {short_term: official_term} from the glossary YAML. Cached per path."""
+    return {
+        term.lower(): official for term, official, _ in _load_glossary_entries(path)
+    }
+
+
+def _make_term_pattern(term: str, *, case_sensitive: bool = False) -> re.Pattern:
     """Build a regex matching the term as whole words, tolerating Russian
     inflectional endings on words longer than 4 chars.
 
@@ -51,6 +64,9 @@ def _make_term_pattern(term: str) -> re.Pattern:
     Every part is anchored with \\b so it never matches mid-word.
     Example: "программа а" -> r"\\bпрограм\\w{0,3}\\b\\s+\\bа\\b".
     """
+    if case_sensitive:
+        parts = [r"\b" + re.escape(w) + r"\b" for w in term.split()]
+        return re.compile(r"\s+".join(parts))
     parts = []
     for w in term.lower().split():
         if len(w) > 4:
@@ -64,23 +80,27 @@ def _make_term_pattern(term: str) -> re.Pattern:
 def _compiled_patterns() -> list[tuple[re.Pattern, str, str]]:
     """Pre-compile (pattern, short_term, official) for every glossary entry."""
     return [
-        (_make_term_pattern(short), short, official)
-        for short, official in load_glossary().items()
+        (_make_term_pattern(short, case_sensitive=cs), short, official)
+        for short, official, cs in _load_glossary_entries()
     ]
 
 
 def expand_query_with_glossary(query: str) -> str:
     """Append official terms for any glossary abbreviations found in the query.
 
-    Returns the query unchanged when nothing matches.
+    Returns the query unchanged when nothing matches. Case-sensitive uppercase
+    entries (e.g. "ОТ") are skipped on ALL-CAPS queries so prepositions are not
+    misinterpreted as abbreviations.
     """
     patterns = _compiled_patterns()
     if not patterns:
         return query
+    is_all_caps = query.isupper()
     expansions = [
         f"{short} → {official}"
         for pattern, short, official in patterns
-        if pattern.search(query)
+        if not (is_all_caps and not (pattern.flags & re.IGNORECASE))
+        and pattern.search(query)
     ]
     if expansions:
         return query + "\n\n[Глоссарий: " + "; ".join(expansions) + "]"

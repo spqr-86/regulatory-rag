@@ -11,6 +11,7 @@ Responsibilities:
 # ANCHOR: Production adapters between storage/LLM clients and the v7 graph.
 # Inputs are backend results and packed passages; outputs are injected search,
 # rerank, expansion, and generation callables with normalized usage records.
+# Generation retries a length-truncated response once, retaining both usage records.
 
 from __future__ import annotations
 
@@ -29,10 +30,11 @@ from src.infra.parsers import (
 )  # noqa: F401  # used by other make_*_fn
 from src.infra.prompt_manager import PromptManager
 from src.v7 import pack_context as pack_context_mod
+from src.v7.catalog_router import match_catalog_sources
 from src.v7.config import v7_config
 from src.v7.context_format import format_generation_context
 from src.v7.cross_ref import expand_cross_references
-from src.v7.nlp_core import BM25Index, init_bm25_index
+from src.v7.nlp_core import BM25Index, init_bm25_index, rrf_merge
 from src.v7.nodes import generate_answer as generate_answer_mod
 from src.v7.nodes import rag_complex as rag_complex_mod
 from src.v7.nodes import rag_simple as rag_simple_mod
@@ -395,11 +397,16 @@ def make_expand_fn(llm, n: int = 3) -> Callable[..., tuple]:
     return _expand
 
 
+class GenerationTruncatedError(ValueError):
+    """Both generation attempts exhausted their output budget."""
+
+
 def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
     """Create an LLM-backed answer generation function for v7 generate_answer node.
 
-    Signature: fn(query, active_query, passages) -> (answer_text, LLMUsage) —
-    the answer plus the token usage of the call (roadmap 4a).
+    Signature: fn(query, active_query, passages) -> (answer_text, usage).
+    A single call returns LLMUsage; a length retry returns two records, as
+    accepted by usage.unpack. Both billed attempts survive even on failure.
     Relies on ChatGoogleGenerativeAI's built-in retry (max_retries=3 in
     ``get_gemini_llm``) for transient 5xx / 429 errors. On final failure
     returns a safe diagnostic with an explicit generation_failed flag.
@@ -413,6 +420,7 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
         usage = {**_zero_usage(model, "generate"), "n_passages": 0}
         attempted = False
         response = None
+        usages: list[LLMUsage] = []
         try:
             if not passages:
                 raise ValueError("Empty generation context")
@@ -424,36 +432,48 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
             )
             if len(prompt) // 4 > v7_config.PROMPT_TOKEN_BUDGET:
                 raise ValueError("prompt budget exceeded")
-            attempted = True
-            usage["n_passages"] = len(passages)
-            started = time.perf_counter()
-            response = llm.invoke([HumanMessage(content=prompt)])
-            # Providers may charge for reasoning even when visible content is empty.
-            usage = {
-                **usage_from_response(response, model, "generate"),
-                "n_passages": len(passages),
-            }
-            usage["finish_reason"] = (
-                getattr(response, "response_metadata", None) or {}
-            ).get("finish_reason")
-            answer = extract_text(response.content).strip()
-            if not answer:
-                raise ValueError("Empty generation response")
-            usage["usage_unknown"] = not bool(
-                getattr(response, "usage_metadata", None)
-                or (getattr(response, "response_metadata", None) or {}).get(
-                    "token_usage"
+            for attempt in range(2):
+                attempted = True
+                response = None
+                usage = {
+                    **_zero_usage(model, "generate"),
+                    "n_passages": len(passages),
+                }
+                usages.append(usage)
+                started = time.perf_counter()
+                response = llm.invoke([HumanMessage(content=prompt)])
+                # Reasoning is billed even when no visible content is returned.
+                usage.update(usage_from_response(response, model, "generate"))
+                usage["finish_reason"] = (
+                    getattr(response, "response_metadata", None) or {}
+                ).get("finish_reason")
+                usage["usage_unknown"] = not bool(
+                    getattr(response, "usage_metadata", None)
+                    or (getattr(response, "response_metadata", None) or {}).get(
+                        "token_usage"
+                    )
                 )
-            )
-            logger.info(
-                "generate.timing.llm",
-                llm_s=round(time.perf_counter() - started, 3),
-                completion_tokens=usage["completion_tokens"],
-                reasoning_tokens=usage["reasoning_tokens"],
-                provider=usage["provider"],
-                answer_chars=len(answer),
-            )
-            return answer, usage
+                if usage["finish_reason"] in ("length", "MAX_TOKENS"):
+                    if attempt == 0:
+                        logger.warning(
+                            "generate.length_retry",
+                            model=model,
+                            completion_tokens=usage["completion_tokens"],
+                        )
+                        continue
+                    raise GenerationTruncatedError("Generation output truncated")
+                answer = extract_text(response.content).strip()
+                if not answer:
+                    raise ValueError("Empty generation response")
+                logger.info(
+                    "generate.timing.llm",
+                    llm_s=round(time.perf_counter() - started, 3),
+                    completion_tokens=usage["completion_tokens"],
+                    reasoning_tokens=usage["reasoning_tokens"],
+                    provider=usage["provider"],
+                    answer_chars=len(answer),
+                )
+                return answer, usages if len(usages) > 1 else usage
         except Exception as exc:
             logger.warning("generate.failed", error_type=type(exc).__name__)
             usage.update(
@@ -473,19 +493,109 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
             return (
                 "Не удалось сформировать ответ из-за технического сбоя. "
                 "Пожалуйста, повторите запрос позже.",
-                usage,
+                usages if len(usages) > 1 else usage,
             )
 
     return _generate
 
 
 _DEFAULT_RERANK = object()
+_AUTO_CATALOG = object()
+
+
+def _auto_load_catalog_backend(vector_store):
+    """Load the sibling ``catalogs`` Chroma collection if present in the same snapshot."""
+    import os
+
+    from src.backends.chroma_backend import ChromaBackend
+    from src.indexing.vector_store import load_optional_catalog_store
+
+    if not isinstance(vector_store, ChromaBackend):
+        return None
+    persist_dir = getattr(vector_store, "_persist_path", None)
+    if not isinstance(persist_dir, str) or not os.path.isdir(persist_dir):
+        return None
+    raw_vs = getattr(vector_store, "_vs", None)
+    embeddings = getattr(raw_vs, "_embedding_function", None)
+    cat_vs = load_optional_catalog_store(path=persist_dir, embeddings=embeddings)
+    if cat_vs is None:
+        return None
+    return ChromaBackend(store=cat_vs)
+
+
+def make_catalog_search_fn(
+    catalog_store,
+    catalog_bm25: BM25Index | None = None,
+) -> Callable[..., List[dict]]:
+    """Build a bounded hybrid retriever (vector + BM25 → RRF) over the catalogs store.
+
+    Only executes when ``match_catalog_sources`` detects catalog intent in the query,
+    preserving zero overhead and zero crowding on ordinary normative questions.
+    """
+    vec_fn = make_vector_search_fn(catalog_store)
+    if catalog_bm25 is None:
+        if isinstance(catalog_store, VectorStoreBackend):
+            corpus = list(catalog_store.iter_all_documents())
+        else:
+            data = catalog_store.get(include=["metadatas", "documents"])
+            corpus = [
+                {"text": text, "metadata": meta or {}}
+                for text, meta in zip(data["documents"], data["metadatas"])
+            ]
+        catalog_bm25 = BM25Index(corpus) if corpus else None
+    lex_fn = catalog_bm25.search if catalog_bm25 is not None else empty_search
+
+    def _catalog_search(
+        query: str,
+        active_query: str | None = None,
+        filters: dict | None = None,
+        top_k: int | None = None,
+    ) -> List[dict]:
+        matched = match_catalog_sources(query)
+        if active_query and active_query != query:
+            for src in match_catalog_sources(active_query):
+                if src not in matched:
+                    matched.append(src)
+        if not matched:
+            return []
+
+        limit = top_k if top_k is not None else v7_config.CATALOG_TOP_K
+        if limit <= 0:
+            return []
+
+        cat_filters = dict(filters or {})
+        cat_filters["source"] = matched[0] if len(matched) == 1 else {"$in": matched}
+        fetch_k = max(limit * 3, 12)
+        search_q = query or active_query or ""
+        v_res = vec_fn(query=search_q, filters=cat_filters, top_k=fetch_k)
+        b_res = lex_fn(query=search_q, filters=cat_filters, top_k=fetch_k)
+        merged = rrf_merge(v_res, b_res, top_k=limit)
+        if not merged:
+            merged = sorted(v_res, key=lambda x: x.get("score", 0.0), reverse=True)[
+                :limit
+            ]
+
+        out: List[dict] = []
+        for p in merged[:limit]:
+            meta = dict(p.get("metadata") or {})
+            meta["corpus_role"] = "catalog"
+            out.append({**p, "metadata": meta, "catalog": True})
+        logger.info(
+            "catalog_search.matched",
+            sources=matched,
+            returned=len(out),
+        )
+        return out
+
+    return _catalog_search
 
 
 def build_v7_runtime(
     vector_store,
     *,
     bm25_index: BM25Index | None = None,
+    catalog_store=_AUTO_CATALOG,
+    catalog_bm25: BM25Index | None = None,
     rerank=_DEFAULT_RERANK,
     expand=None,
     visual_proof=None,
@@ -530,9 +640,21 @@ def build_v7_runtime(
                 bm25_fn=lexical,
             )
 
+    resolved_catalog = (
+        _auto_load_catalog_backend(vector_store)
+        if catalog_store is _AUTO_CATALOG
+        else catalog_store
+    )
+    catalog_search = (
+        make_catalog_search_fn(resolved_catalog, catalog_bm25=catalog_bm25)
+        if resolved_catalog is not None
+        else None
+    )
+
     return V7Runtime(
         vector_search=make_vector_search_fn(vector_store),
         bm25_search=lexical,
+        catalog_search=catalog_search,
         section_fetch=make_section_fetch_fn(vector_store),
         crossref_expander=crossref,
         rerank=rerank,
@@ -620,6 +742,13 @@ def init_v7_pipeline(vector_store, llm_provider: str | None = "gemini") -> V7Run
         search_fn = make_vector_search_fn(vector_store)
         rag_simple_mod.set_vector_search(search_fn)
         rag_complex_mod.set_vector_search(search_fn)
+
+        resolved_catalog = _auto_load_catalog_backend(vector_store)
+        rag_simple_mod.set_catalog_search(
+            make_catalog_search_fn(resolved_catalog)
+            if resolved_catalog is not None
+            else None
+        )
 
         # Build BM25 corpus. VectorStoreBackend exposes iter_all_documents();
         # legacy raw Chroma exposes .get() — kept for backward compat.

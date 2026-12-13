@@ -1,0 +1,148 @@
+{
+  "selector_cases": 75,
+  "grouped_selection_replay_matches": true,
+  "controls_are_post_hoc_not_quality_scores": true,
+  "controls": [
+    {
+      "case_id": "G005",
+      "norm": "2464 point 16",
+      "source_block_ids": [
+        3
+      ],
+      "kept_block_ids": [
+        3
+      ],
+      "status": "kept_all_available_blocks",
+      "full_source_body_repeated_in_kept_text": {}
+    },
+    {
+      "case_id": "G005",
+      "norm": "2464 point 17",
+      "source_block_ids": [
+        4
+      ],
+      "kept_block_ids": [
+        4
+      ],
+      "status": "kept_all_available_blocks",
+      "full_source_body_repeated_in_kept_text": {}
+    },
+    {
+      "case_id": "G079",
+      "norm": "426 article 9",
+      "source_block_ids": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "kept_block_ids": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "status": "kept_all_available_blocks",
+      "full_source_body_repeated_in_kept_text": {}
+    },
+    {
+      "case_id": "G009",
+      "norm": "2464 point 47",
+      "source_block_ids": [
+        1
+      ],
+      "kept_block_ids": [],
+      "status": "some_or_all_blocks_dropped",
+      "full_source_body_repeated_in_kept_text": {
+        "1": false
+      }
+    },
+    {
+      "case_id": "G009",
+      "norm": "2464 point 100",
+      "source_block_ids": [
+        11
+      ],
+      "kept_block_ids": [],
+      "status": "some_or_all_blocks_dropped",
+      "full_source_body_repeated_in_kept_text": {
+        "11": false
+      }
+    },
+    {
+      "case_id": "G015",
+      "norm": "2464 point 62",
+      "source_block_ids": [
+        1
+      ],
+      "kept_block_ids": [
+        1
+      ],
+      "status": "kept_all_available_blocks",
+      "full_source_body_repeated_in_kept_text": {}
+    },
+    {
+      "case_id": "G015",
+      "norm": "2464 point 7",
+      "source_block_ids": [
+        23
+      ],
+      "kept_block_ids": [],
+      "status": "some_or_all_blocks_dropped",
+      "full_source_body_repeated_in_kept_text": {
+        "23": false
+      }
+    },
+    {
+      "case_id": "G098",
+      "norm": "тк рф article 220",
+      "source_block_ids": [
+        1,
+        17,
+        18,
+        19,
+        20
+      ],
+      "kept_block_ids": [
+        1,
+        17,
+        18,
+        19,
+        20
+      ],
+      "status": "kept_all_available_blocks",
+      "full_source_body_repeated_in_kept_text": {}
+    },
+    {
+      "case_id": "G098",
+      "norm": "29н point 20",
+      "source_block_ids": [
+        4
+      ],
+      "kept_block_ids": [
+        4
+      ],
+      "status": "kept_all_available_blocks",
+      "full_source_body_repeated_in_kept_text": {}
+    },
+    {
+      "case_id": "G020",
+      "norm": "29n table row 18.2",
+      "source_block_ids": [
+        2
+      ],
+      "kept_block_ids": [
+        2
+      ],
+      "status": "kept_all_available_blocks",
+      "matching_basis": "inline table text 18.2 Категории, not header metadata",
+      "full_source_body_repeated_in_kept_text": {}
+    }
+  ],
+  "context_reduction_median_fraction": 0.7936086901604142,
+  "context_reduction_min_fraction": 0.10817844490337314,
+  "context_reduction_max_fraction": 0.9890003716090673,
+  "all_context_chars": 2842618,
+  "jev_context_chars": 796194,
+  "limits": "Header/block retention plus exact normalized-body containment; not a complete legal-meaning/dependency audit. No values were used to tune selection."
+}

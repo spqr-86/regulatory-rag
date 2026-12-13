@@ -1,0 +1,88 @@
+{
+  "scope": "offline forensic audit; no new provider calls",
+  "prompt_sha256": "914bced71625ca447479c6dd56324ab3472eb216e808f86c61e065b654d11459",
+  "cycle_checks": [
+    {
+      "case": "new_fireworks",
+      "raw_file": "eval/runs/G098_provider_compare_2026-10-29/call-01.raw.json",
+      "raw_sha256": "fb07ee65d0b54c6619df0903fd6e249aca29f2930dcc5bf28d67c9bea684079a",
+      "reasoning_chars": 64915,
+      "long_paragraphs": 205,
+      "unique_long_paragraphs": 67,
+      "cycle": {
+        "zero_based_start_character": 21749,
+        "period_characters": 1472,
+        "period_paragraphs": 8,
+        "consecutive_full_repetitions": 29,
+        "exact_substring_repeat_verified": true,
+        "characters_in_full_repetitions": 42688,
+        "share_of_reasoning_characters": 0.657598,
+        "block_sha256": "c14740cbf134275f399d5459de285221880dc5bc4157467c098f9aaf74c41d15",
+        "whole_cycle_is_present_in_prompt": false
+      },
+      "reasoning_and_detail_are_mirrors": true,
+      "choice_count": 1,
+      "finish_reason": "length",
+      "native_finish_reason": "length",
+      "visible_content_is_null": true,
+      "reasoning_tokens": 16000
+    },
+    {
+      "case": "historical_fireworks",
+      "raw_file": "eval/runs/G098_raw_repeats_2026-10-22/repeat-3.raw.json",
+      "raw_sha256": "6cae4cf655466f81aa043c1b57b19378553a5244cf33f0ab50ef651a27956a80",
+      "reasoning_chars": 64932,
+      "long_paragraphs": 241,
+      "unique_long_paragraphs": 68,
+      "cycle": {
+        "zero_based_start_character": 9520,
+        "period_characters": 8108,
+        "period_paragraphs": 44,
+        "consecutive_full_repetitions": 6,
+        "exact_substring_repeat_verified": true,
+        "characters_in_full_repetitions": 48648,
+        "share_of_reasoning_characters": 0.749215,
+        "block_sha256": "aaca4aea44885c8703da8071d1d2957f169048effd4f7167e2d07bc6e9942039",
+        "whole_cycle_is_present_in_prompt": false
+      },
+      "reasoning_and_detail_are_mirrors": true,
+      "choice_count": 1,
+      "finish_reason": "length",
+      "native_finish_reason": "length",
+      "visible_content_is_null": true,
+      "reasoning_tokens": 16000
+    }
+  ],
+  "shared_exact_long_paragraphs_between_failed_traces": 0,
+  "prompt_structure": {
+    "fragment_count": 30,
+    "unique_exact_normalized_fragment_bodies": 26,
+    "duplicate_body_groups": [
+      [
+        24,
+        27,
+        29
+      ],
+      [
+        25,
+        28,
+        30
+      ]
+    ]
+  },
+  "semantic_summary": "The response drafts an answer inside reasoning, repeatedly revisits the broad worker category versus the food-contact condition, and repeats the same draft/reconsideration block instead of producing final content.",
+  "supported_conclusions": [
+    "Repetitions already exist inside each raw reasoning field before local answer parsing.",
+    "The output cap terminates an already-observed repetitive sequence.",
+    "The two failed responses contain distinct repeated blocks; they are not identical whole responses.",
+    "Together returned final content twice for identical non-routing inputs."
+  ],
+  "unresolved": [
+    "Model versus provider inference versus gateway processing is not separated.",
+    "Native generation parameters, exact weights, quantization and serving revisions are not observable here.",
+    "The 503 availability error belongs to a different request and does not establish the cause of the loop.",
+    "Prompt duplication/complexity may contribute, but a causal effect has not been tested.",
+    "Answer correctness has not been legally re-adjudicated."
+  ],
+  "reasoning_text_exported": false
+}

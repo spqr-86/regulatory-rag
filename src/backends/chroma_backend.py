@@ -20,6 +20,7 @@ class ChromaBackend:
         embeddings=None,
         store=None,
     ) -> None:
+        self._persist_path: str | None = None
         if store is not None:
             if any(x is not None for x in (path, collection, embeddings)):
                 raise ValueError("supply either a store or explicit loading arguments")
@@ -37,28 +38,36 @@ class ChromaBackend:
                 )
             from src.indexing.vector_store import load_bound_vector_store
 
+            self._persist_path = str(path)
             self._vs = load_bound_vector_store(
                 path=path, collection=collection, embeddings=embeddings
             )
             return
         if load_existing:
+            from config.settings import settings
             from src.indexing.vector_store import load_vector_store
 
+            self._persist_path = settings.CHROMA_DB_PATH
             self._vs = load_vector_store()
         else:
             self._vs = None  # populated by create()
 
     def create(
-        self, chunks: list[Document], *, path: str | None = None
+        self,
+        chunks: list[Document],
+        *,
+        path: str | None = None,
+        collection_name: str | None = None,
     ) -> "ChromaBackend":
         """Build a new Chroma index from chunks. Used by index.py."""
         from src.indexing.vector_store import create_vector_store
 
-        self._vs = (
-            create_vector_store(chunks, path=path)
-            if path is not None
-            else create_vector_store(chunks)
-        )
+        kwargs: dict = {}
+        if path is not None:
+            kwargs["path"] = path
+        if collection_name is not None:
+            kwargs["collection_name"] = collection_name
+        self._vs = create_vector_store(chunks, **kwargs)
         return self
 
     def similarity_search_with_score(

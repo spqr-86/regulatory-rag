@@ -92,6 +92,43 @@ class TestExpandQuery(unittest.TestCase):
         q = "Из скольких человек должна состоять комиссия по проверке знаний?"
         self.assertEqual(expand_query_with_glossary(q), q)
 
+    def test_expand_query_real_glossary_46v(self):
+        """Short ref '46в' bridges to the official 2464 term."""
+        q = "Надо ли пройти обучение по программе (46в)?"
+        result = expand_query_with_glossary(q)
+        self.assertIn("подпункт в пункта 46", result)
+
+    def test_expand_query_real_glossary_eisot_and_domain_abbrs(self):
+        """ЕИСОТ, ЕТН, ОПР, ДПО expand cleanly; short abbreviations don't match mid-word."""
+        q1 = "Должны ли члены комиссии подтверждать знания в ЕИСОТ?"
+        self.assertIn(
+            "единая общероссийская справочно-информационная система по охране труда",
+            expand_query_with_glossary(q1),
+        )
+        q2 = "Что брать из ЕТН и ОПР?"
+        r2 = expand_query_with_glossary(q2)
+        self.assertIn("Единые типовые нормы", r2)
+        self.assertIn("оценка профессиональных рисков", r2)
+        q3 = "Определение и подготовка документов без сокращений"
+        self.assertEqual(expand_query_with_glossary(q3), q3)
+
+    def test_expand_query_case_sensitive_ot_pb_lna(self):
+        """Uppercase ОТ/ПБ/ЛНА expand; lowercase preposition 'от' and ALL-CAPS stay untouched."""
+        r_ot = expand_query_with_glossary(
+            "Какие требования, чтобы предприятие обучало сотрудников по ОТ собственными силами?"
+        )
+        self.assertIn("охрана труда", r_ot)
+
+        r_pb_lna = expand_query_with_glossary("Нужен ли приказ по ПБ и ЛНА?")
+        self.assertIn("пожарная безопасность", r_pb_lna)
+        self.assertIn("локальные нормативные акты", r_pb_lna)
+
+        q_prep = "Можно ли освободить от инструктажа по приказу от 24.12.2021?"
+        self.assertEqual(expand_query_with_glossary(q_prep), q_prep)
+
+        q_caps = "ПРИКАЗ ОТ 24.12.2021 О ПОРЯДКЕ ПРОВЕДЕНИЯ РАБОТ"
+        self.assertEqual(expand_query_with_glossary(q_caps), q_caps)
+
 
 if __name__ == "__main__":
     unittest.main()

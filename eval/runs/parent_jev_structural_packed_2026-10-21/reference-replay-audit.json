@@ -1,0 +1,207 @@
+{
+  "cases": [
+    {
+      "case_id": "G002",
+      "all_chars": 114046,
+      "jev_chars": 105071,
+      "all_added": 2,
+      "jev_added": 0,
+      "jev_added_parent_ids": [],
+      "jev_dependency_edges": 0
+    },
+    {
+      "case_id": "G043",
+      "all_chars": 26472,
+      "jev_chars": 1269,
+      "all_added": 6,
+      "jev_added": 0,
+      "jev_added_parent_ids": [],
+      "jev_dependency_edges": 0
+    },
+    {
+      "case_id": "G044",
+      "all_chars": 15396,
+      "jev_chars": 2949,
+      "all_added": 0,
+      "jev_added": 1,
+      "jev_added_parent_ids": [
+        "2464.md::item:46:51"
+      ],
+      "jev_dependency_edges": 3
+    },
+    {
+      "case_id": "G058",
+      "all_chars": 26519,
+      "jev_chars": 9445,
+      "all_added": 4,
+      "jev_added": 1,
+      "jev_added_parent_ids": [
+        "2464.md::item:46:51"
+      ],
+      "jev_dependency_edges": 2
+    },
+    {
+      "case_id": "G005",
+      "all_chars": 101534,
+      "jev_chars": 8669,
+      "all_added": 16,
+      "jev_added": 2,
+      "jev_added_parent_ids": [
+        "2464.md::item:50:55",
+        "2464.md::item:51:56"
+      ],
+      "jev_dependency_edges": 8
+    },
+    {
+      "case_id": "G020",
+      "all_chars": 77747,
+      "jev_chars": 77747,
+      "all_added": 0,
+      "jev_added": 0,
+      "jev_added_parent_ids": [],
+      "jev_dependency_edges": 0
+    },
+    {
+      "case_id": "G079",
+      "all_chars": 72682,
+      "jev_chars": 62207,
+      "all_added": 13,
+      "jev_added": 11,
+      "jev_added_parent_ids": [
+        "426-ФЗ.pdf::article:19:19",
+        "426-ФЗ.pdf::article:12:12",
+        "426-ФЗ.pdf::article:5:5",
+        "426-ФЗ.pdf::article:8:8",
+        "426-ФЗ.pdf::article:17:17",
+        "426-ФЗ.pdf::article:13:13",
+        "426-ФЗ.pdf::article:26:26",
+        "426-ФЗ.pdf::article:11:11",
+        "426-ФЗ.pdf::article:18:18",
+        "426-ФЗ.pdf::article:10:10",
+        "426-ФЗ.pdf::article:7:7"
+      ],
+      "jev_dependency_edges": 25
+    },
+    {
+      "case_id": "G080",
+      "all_chars": 35349,
+      "jev_chars": 16130,
+      "all_added": 3,
+      "jev_added": 2,
+      "jev_added_parent_ids": [
+        "426-ФЗ.pdf::article:5:5",
+        "426-ФЗ.pdf::article:26:26"
+      ],
+      "jev_dependency_edges": 5
+    },
+    {
+      "case_id": "G001",
+      "all_chars": 16637,
+      "jev_chars": 11813,
+      "all_added": 4,
+      "jev_added": 3,
+      "jev_added_parent_ids": [
+        "2464.md::item:101:106",
+        "2464.md::item:34:39",
+        "2464.md::item:39:44"
+      ],
+      "jev_dependency_edges": 23
+    },
+    {
+      "case_id": "G006",
+      "all_chars": 120448,
+      "jev_chars": 101203,
+      "all_added": 1,
+      "jev_added": 0,
+      "jev_added_parent_ids": [],
+      "jev_dependency_edges": 0
+    },
+    {
+      "case_id": "G008",
+      "all_chars": 20449,
+      "jev_chars": 5256,
+      "all_added": 2,
+      "jev_added": 3,
+      "jev_added_parent_ids": [
+        "2464.md::item:46:51",
+        "2464.md::item:50:55",
+        "2464.md::item:51:56"
+      ],
+      "jev_dependency_edges": 3
+    },
+    {
+      "case_id": "G009",
+      "all_chars": 11125,
+      "jev_chars": 2027,
+      "all_added": 1,
+      "jev_added": 0,
+      "jev_added_parent_ids": [],
+      "jev_dependency_edges": 0
+    },
+    {
+      "case_id": "G010",
+      "all_chars": 14239,
+      "jev_chars": 2549,
+      "all_added": 0,
+      "jev_added": 1,
+      "jev_added_parent_ids": [
+        "2464.md::item:46:51"
+      ],
+      "jev_dependency_edges": 1
+    },
+    {
+      "case_id": "G013",
+      "all_chars": 30706,
+      "jev_chars": 12461,
+      "all_added": 8,
+      "jev_added": 3,
+      "jev_added_parent_ids": [
+        "2464.md::item:46:51",
+        "2464.md::item:97:102",
+        "2464.md::item:98:103"
+      ],
+      "jev_dependency_edges": 6
+    },
+    {
+      "case_id": "G015",
+      "all_chars": 24014,
+      "jev_chars": 7776,
+      "all_added": 6,
+      "jev_added": 6,
+      "jev_added_parent_ids": [
+        "2464.md::item:7:12",
+        "2464.md::item:50:55",
+        "2464.md::item:51:56",
+        "2464.md::item:59:64",
+        "2464.md::item:60:65",
+        "2464.md::item:46:51"
+      ],
+      "jev_dependency_edges": 9
+    },
+    {
+      "case_id": "G017",
+      "all_chars": 47222,
+      "jev_chars": 34032,
+      "all_added": 3,
+      "jev_added": 2,
+      "jev_added_parent_ids": [
+        "тк рф.pdf::article:372:482",
+        "тк рф.pdf::article:225:258"
+      ],
+      "jev_dependency_edges": 2
+    }
+  ],
+  "summary": {
+    "cases": 16,
+    "all_closed_chars": 754585,
+    "jev_closed_chars": 460604,
+    "char_reduction_fraction_same_closure": 0.3895929550680175,
+    "jev_added_norms": 35,
+    "old_report_unchanged": true,
+    "paid_journals_unchanged": 228,
+    "new_paid_calls": 0,
+    "answer_quality_measured": false
+  },
+  "policy_version": "explicit-local-references-v1",
+  "policy_sha256": "1f9c7de7ee1334d0e37f98c3d81b5c0d50b9b9b1d8cf211f12cdb186736b3e07"
+}

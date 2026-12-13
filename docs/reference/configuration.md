@@ -18,6 +18,14 @@ The showcase default runs OpenRouter `deepseek/deepseek-v4.1-flash` on both path
 18.09.2026 (simple path picked it first, complex followed); embeddings and the eval judge
 stay on OpenAI.
 
+OpenRouter requests default to `OPENROUTER_MAX_TOKENS=16000`, covering reasoning
+and visible output together ([API semantics](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens#reasoning-tokens-and-max_tokens)). Explicit per-client limits take precedence (the
+citation judge keeps its own cap). The v7 answer generator retries a response
+with `finish_reason=length` once using the same prompt and cap. Both calls are
+included in usage and cost; a second truncated response is a technical failure,
+including when it contains partial text. This bounds the reasoning loop, but its
+effect on answer quality still requires a live evaluation.
+
 **Fully local embeddings** (LLM still over an API):
 
 ```bash

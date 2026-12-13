@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     DEPARTMENT_RETRIEVAL_WORKERS: int = 4
     DEPARTMENT_RETRIEVAL_PENDING: int = 8
     CHUNK_SIZE: int = 1200
+    CHUNKER_MODE: Literal["hybrid", "structural_k2_v2"] = "hybrid"
     CACHE_DIR: str = "document_cache"
     CACHE_EXPIRE_DAYS: int = 7
     # UI reindex button rebuilds the whole index; off for public deployments (issue #32)
@@ -50,6 +51,8 @@ class Settings(BaseSettings):
     # Vector store
     CHROMA_DB_PATH: str = "./chroma_db"
     CHROMA_COLLECTION_NAME: str = "documents"
+    CHROMA_CATALOG_COLLECTION_NAME: str = "catalogs"
+    CATALOG_DOCS_CONFIG_PATH: str = ""
     # Generic normative search keeps its own store even when the root UI is
     # launched with CHROMA_DB_PATH pointed at the Department V2 collection.
     GENERIC_CHROMA_DB_PATH: str = "./chroma_db"
@@ -81,7 +84,10 @@ class Settings(BaseSettings):
     SIMPLE_REASONING_EFFORT: (
         Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
     ) = None
-    OPENROUTER_MAX_TOKENS: int | None = Field(default=None, gt=0)
+    # Shared output cap includes reasoning. The uncapped generator exhausted
+    # 131072 tokens without an answer in G066/G098 (22.10); successful calls
+    # in that run peaked at 6688. Explicit per-client caps override this value.
+    OPENROUTER_MAX_TOKENS: int | None = Field(default=16000, gt=0)
     OPENROUTER_PROVIDER_SORT: Literal["latency", "throughput", "price"] | None = None
     # Eval judge — independent from pipeline provider
     JUDGE_LLM_PROVIDER: str = "openai"
