@@ -32,6 +32,17 @@ Pipeline cost is measured per query from provider token usage (`src/v7/usage.py`
 
 ## Headline results
 
+### End-to-end compliance Q&A — `1otruda` 26-act corpus (`build-x7y10jem`, 2026-12-12)
+
+Fresh stratified practitioner benchmark (`127` raw → `49` dev, `48` SHA-256 frozen held-out, `7` `external_only` out-of-corpus), manual legal review, `deepseek/deepseek-v4.1-flash` (`effort=low`), `generate_answer=v13`, `query_expand=v4`, `parent_context=rule` v4. Full memo: [experiments/2026-12-12-1otruda-eval.md](./experiments/2026-12-12-1otruda-eval.md).
+
+| Split | Cases | PASS | PARTIAL | FAIL | Errors / False abstain | Cost / query | p50 latency |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `dev` baseline | 49 | 34 (69.4%) | 7 (14.3%) | 8 (16.3%) | 0 / 0 | $0.0044 | 20.3 s |
+| `dev` v2 | 49 | 41 (83.7%) | 7 (14.3%) | 1 (2.0%) | 0 / 0 | $0.0039 | 17.4 s |
+| **Frozen `held-out`** | **48** | **44 (91.7%)** | **3 (6.2%)** | **1 (2.1%)** | **0 / 0** | **$0.0039** | **15.9 s** |
+| `external_only` (absent NPA) | 7 | 6/7 refusal + 1/7 safe general norm w/ caveat | — | 0 hallucinations | 0 / 0 | $0.0031 | 11.5 s |
+
 ### Generation — 56-question golden set, judge `gpt-4o`
 
 **Historical comparison only.** The [line-by-line legal audit](./golden-set-audit-2026-09-28.md)

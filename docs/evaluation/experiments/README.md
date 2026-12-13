@@ -15,6 +15,7 @@ action. Negative results are kept as first-class outcomes.
 | [showcase-default-golden-set](./showcase-default-golden-set.md) | does the showcase default hold on the golden set, what does it really cost? | 7.91 in-scope; real cost ~70% above baseline; p50 24 s |
 | [golden-set-effort-low](./golden-set-effort-low.md) | does the reasoning-effort fix hold on the full golden set? | p50 9.5 s, $0.0021/query, targets met; relevance 0.853 |
 | [generate-answer-v10-probe](./generate-answer-v10-probe.md) | do v9/v10 fix the 7 refusal failures; which are prompt and which retrieval? | 4/7 on v10; G079, G080 open (retrieval via query expansion) |
+| [2026-12-12-1otruda-eval](./2026-12-12-1otruda-eval.md) | does the 26-act K2-v2 + v13/qe4 stack generalize to fresh frozen practitioner Q&A? | **44/48 (91.7%) PASS** on frozen held-out (1 FAIL), 0/7 hallucinations on out-of-corpus |
 
 Context, dataset cards and global threats to validity: [../README.md](../README.md),
 [../datasets.md](../datasets.md). Canonical current values:
