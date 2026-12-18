@@ -837,10 +837,14 @@ def build_full_v7_runtime(
     llm_provider: str | None = "gemini",
     *,
     enable_visual_proof: bool | None = None,
+    strict_llm: bool = False,
 ) -> V7Runtime:
     """Bound runtime with generation wired in — the Generic (not retrieval-only)
     assembly. Mirrors init_v7_pipeline's LLM/rerank/visual-proof construction
     without mutating any node module's globals.
+
+    When ``strict_llm=True`` (public deployments), primary LLM initialization
+    errors raise instead of silently degrading to ``_stub_generate``.
     """
     generate_simple = None
     generate_complex = None
@@ -851,7 +855,14 @@ def build_full_v7_runtime(
             # model for the complex path (answer quality dominates CPS savings).
             generator_llm_complex = get_complex_llm(thinking_budget=4096)
             generator_llm_simple = get_simple_llm(thinking_budget=4096)
-            fallback_llm = get_fallback_llm(thinking_budget=0)
+            fallback_llm = None
+            try:
+                fallback_llm = get_fallback_llm(thinking_budget=0)
+            except Exception as fb_exc:
+                logger.warning(
+                    "Failed to initialize optional fallback LLM: %s. Proceeding without fallback.",
+                    fb_exc,
+                )
             xref_backend = (
                 vector_store if isinstance(vector_store, VectorStoreBackend) else None
             )
@@ -870,6 +881,8 @@ def build_full_v7_runtime(
                 fallback_enabled=fallback_llm is not None,
             )
         except Exception as exc:
+            if strict_llm:
+                raise
             logger.warning(
                 "Failed to initialize LLM for v7 generator: %s. "
                 "Using rule-based stubs.",

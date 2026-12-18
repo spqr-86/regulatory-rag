@@ -71,6 +71,39 @@
     el.errorBanner.classList.add("hidden");
   }
 
+  function readStorage(key) {
+    try {
+      return localStorage.getItem(key) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // ignore in private mode / restricted storage
+    }
+  }
+
+  function formatApiError(payload, status) {
+    if (payload && payload.detail) {
+      if (typeof payload.detail === "string") {
+        return payload.detail;
+      }
+      if (Array.isArray(payload.detail)) {
+        const parts = payload.detail
+          .map((item) => (item && typeof item.msg === "string" ? item.msg : ""))
+          .filter(Boolean);
+        if (parts.length > 0) {
+          return parts.join("; ");
+        }
+      }
+    }
+    return `Ошибка сервера (HTTP ${status}).`;
+  }
+
   function getInviteCode() {
     return (el.inviteInput.value || "").trim();
   }
@@ -137,7 +170,7 @@
       }
       if (state.config.invite_required) {
         el.inviteSection.classList.remove("hidden");
-        const saved = localStorage.getItem(INVITE_STORAGE_KEY) || "";
+        const saved = readStorage(INVITE_STORAGE_KEY);
         if (saved) el.inviteInput.value = saved;
       }
       updateCounter();
@@ -191,6 +224,28 @@
     }
   }
 
+  const SAFE_MARKDOWN_TAGS = [
+    "p", "br", "strong", "b", "em", "i", "u", "s", "del",
+    "code", "pre", "blockquote", "ul", "ol", "li",
+    "h1", "h2", "h3", "h4", "hr",
+    "table", "thead", "tbody", "tr", "th", "td", "a",
+  ];
+  const SAFE_MARKDOWN_ATTR = ["href", "title"];
+
+  if (window.DOMPurify && typeof window.DOMPurify.addHook === "function") {
+    window.DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+      if (node.tagName === "A") {
+        const href = (node.getAttribute("href") || "").trim();
+        if (!/^https?:\/\//i.test(href)) {
+          node.removeAttribute("href");
+        } else {
+          node.setAttribute("target", "_blank");
+          node.setAttribute("rel", "noopener noreferrer");
+        }
+      }
+    });
+  }
+
   function renderSafeMarkdown(mdText) {
     if (window.marked && window.DOMPurify) {
       const rawHtml = window.marked.parse(mdText || "", {
@@ -198,7 +253,9 @@
         breaks: true,
       });
       const cleanHtml = window.DOMPurify.sanitize(rawHtml, {
-        USE_PROFILES: { html: true },
+        ALLOWED_TAGS: SAFE_MARKDOWN_TAGS,
+        ALLOWED_ATTR: SAFE_MARKDOWN_ATTR,
+        ALLOW_DATA_ATTR: false,
       });
       el.answerBody.innerHTML = cleanHtml;
       // Wrap tables for horizontal scrolling on narrow mobile screens
@@ -343,7 +400,7 @@
       }
 
       if (!resp.ok) {
-        const detail = (payload && payload.detail) || `Ошибка сервера (HTTP ${resp.status}).`;
+        const detail = formatApiError(payload, resp.status);
         showError(detail);
         if (resp.status === 401) {
           el.inviteSection.classList.remove("hidden");
@@ -458,7 +515,7 @@
 
   // Event bindings
   el.inviteInput.addEventListener("input", () => {
-    localStorage.setItem(INVITE_STORAGE_KEY, getInviteCode());
+    writeStorage(INVITE_STORAGE_KEY, getInviteCode());
   });
 
   el.questionInput.addEventListener("input", updateCounter);

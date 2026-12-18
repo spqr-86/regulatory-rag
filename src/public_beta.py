@@ -1,14 +1,18 @@
-"""Domain logic for public beta: settings, PII masking, corpus metadata, DTO mapping, queue limiter, Telegram alerts."""
+"""Domain logic for public beta: settings, PII masking, corpus metadata, DTO mapping, guards, Telegram alerts."""
 
-# ANCHOR: public-beta boundary helpers. Masks phones/emails/INN/SNILS before LLM,
-# maps V7 state to safe public status without leaking internal abstain_reason,
-# enforces bounded concurrency + queue cap, and sends plain-text Telegram alerts on dislikes.
+# ANCHOR: public-beta boundary helpers. Masks phones/emails/INN/SNILS before LLM and
+# Telegram, issues/verifies single-use HMAC query_ids for feedback, enforces upfront
+# cost-aware pricing, bounded concurrency + queue cap, and rate-limited plain-text alerts.
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import re
+import secrets
 import threading
+import time
+from collections import deque
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,16 +46,25 @@ class PublicBetaSettings(BaseSettings):
     PUBLIC_MAX_QUESTION_LEN: int = Field(default=600, ge=20, le=2000)
     PUBLIC_DAILY_RUB_LIMIT: float = Field(default=200.0, gt=0.0)
     PUBLIC_DAILY_QUERY_LIMIT: int = Field(default=300, gt=0)
+    PUBLIC_RESERVE_RUB_PER_QUERY: float = Field(default=2.0, ge=0.0)
+    PUBLIC_UNPRICED_CALL_RUB: float = Field(default=1.5, ge=0.0)
+    PUBLIC_EMBEDDING_ESTIMATE_RUB: float = Field(default=0.08, ge=0.0)
+    PUBLIC_PROXY_MARKUP: float = Field(default=1.25, ge=1.0)
     PUBLIC_MAX_CONCURRENT: int = Field(default=3, ge=1)
     PUBLIC_MAX_QUEUE: int = Field(default=6, ge=0)
     PUBLIC_USD_TO_RUB: float = Field(default=100.0, gt=0.0)
-    PUBLIC_MIN_QUERY_COST_RUB: float = Field(default=0.05, ge=0.0)
+    PUBLIC_MIN_QUERY_COST_RUB: float = Field(default=0.08, ge=0.0)
     PUBLIC_SNAPSHOT_ID: str = ""
     PUBLIC_CORPUS_META_PATH: str = "config/corpus_public_meta.yaml"
 
     YDB_ENDPOINT: str = ""
     YDB_DATABASE: str = ""
+    PUBLIC_REQUIRE_YDB: bool = False
     PUBLIC_SQLITE_PATH: str = "/tmp/public_beta_counters.sqlite3"
+
+    PUBLIC_FEEDBACK_SIGNING_KEY: str = ""
+    PUBLIC_FEEDBACK_TTL_SEC: int = Field(default=86400, ge=60)
+    PUBLIC_TG_ALERT_HOURLY_LIMIT: int = Field(default=10, ge=1)
 
     TG_BOT_TOKEN: str = ""
     TG_ADMIN_CHAT_ID: str = ""
@@ -84,7 +97,7 @@ class PublicQueryResponse(BaseModel):
 
 
 class PublicFeedbackRequest(BaseModel):
-    query_id: str = Field(..., min_length=4, max_length=64)
+    query_id: str = Field(..., min_length=4, max_length=128)
     verdict: Literal[1, -1]
     reason_tag: str = Field(default="", max_length=80)
     comment: str = Field(default="", max_length=500)
@@ -127,7 +140,93 @@ def verify_invite_code(provided: str | None, expected: str) -> bool:
     return hmac.compare_digest(provided.strip(), secret)
 
 
-# ── PII Masking (152-FZ hygiene before LLM) ──────────────────────────────────
+# ── HMAC Signed Feedback Token Guard (anti-spoof + single-use) ───────────────
+
+
+class FeedbackTokenGuard:
+    """Issues HMAC-signed query_ids with TTL and enforces single-use feedback per query."""
+
+    def __init__(
+        self,
+        secret: str = "",
+        *,
+        ttl_sec: int = 86400,
+        max_consumed: int = 10000,
+    ) -> None:
+        raw_secret = secret.strip()
+        self._key = (
+            raw_secret.encode("utf-8") if raw_secret else secrets.token_bytes(32)
+        )
+        self._ttl_sec = ttl_sec
+        self._max_consumed = max_consumed
+        self._lock = threading.Lock()
+        self._consumed: dict[str, int] = {}
+
+    def _sign_body(self, body: str) -> str:
+        return hmac.new(self._key, body.encode("utf-8"), hashlib.sha256).hexdigest()[
+            :16
+        ]
+
+    def sign_query_id(self, raw_id: str, *, now: int | None = None) -> str:
+        ts = int(time.time()) if now is None else int(now)
+        clean_id = raw_id.replace(".", "-")
+        body = f"{clean_id}.{ts}"
+        return f"{body}.{self._sign_body(body)}"
+
+    def verify_and_consume(
+        self, token: str, *, now: int | None = None
+    ) -> Literal["ok", "invalid", "expired", "duplicate"]:
+        parts = token.strip().split(".")
+        if len(parts) != 3:
+            return "invalid"
+        raw_id, ts_str, sig = parts
+        if not raw_id or not ts_str.isdigit() or len(sig) != 16:
+            return "invalid"
+        expected = self._sign_body(f"{raw_id}.{ts_str}")
+        if not hmac.compare_digest(sig, expected):
+            return "invalid"
+        cur_now = int(time.time()) if now is None else int(now)
+        ts = int(ts_str)
+        if cur_now - ts > self._ttl_sec or ts - cur_now > 300:
+            return "expired"
+
+        with self._lock:
+            if len(self._consumed) >= self._max_consumed:
+                cutoff = cur_now - self._ttl_sec
+                self._consumed = {
+                    k: v for k, v in self._consumed.items() if v >= cutoff
+                }
+            if token in self._consumed:
+                return "duplicate"
+            self._consumed[token] = ts
+            return "ok"
+
+
+# ── Sliding-Window Rate Limiter (Telegram alert flood guard) ─────────────────
+
+
+class SlidingWindowLimiter:
+    """Thread-safe sliding window rate limiter for outbound admin notifications."""
+
+    def __init__(self, max_events: int = 10, window_sec: float = 3600.0) -> None:
+        self._max_events = max(1, int(max_events))
+        self._window_sec = float(window_sec)
+        self._lock = threading.Lock()
+        self._timestamps: deque[float] = deque()
+
+    def allow(self, *, now: float | None = None) -> bool:
+        ts = time.monotonic() if now is None else float(now)
+        cutoff = ts - self._window_sec
+        with self._lock:
+            while self._timestamps and self._timestamps[0] < cutoff:
+                self._timestamps.popleft()
+            if len(self._timestamps) >= self._max_events:
+                return False
+            self._timestamps.append(ts)
+            return True
+
+
+# ── PII Masking (152-FZ hygiene before LLM and Telegram) ─────────────────────
 
 _EMAIL_RE = re.compile(r"\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b")
 _PHONE_RE = re.compile(
@@ -142,7 +241,7 @@ _BARE_INN_RE = re.compile(r"(?<![\d.\-/])\b(?:\d{12}|\d{10})\b(?![\d.\-/])")
 
 
 def mask_pii(text: str) -> tuple[str, list[str]]:
-    """Mask emails, Russian phone numbers, INN, and SNILS before sending to LLM.
+    """Mask emails, Russian phone numbers, INN, and SNILS before external egress.
 
     Leaves regulatory identifiers (2464, 1479, 123-ФЗ, СП 1.13130.2020, dates) intact.
     Returns ``(masked_text, list_of_masked_categories)``.
@@ -251,18 +350,46 @@ def estimate_query_cost_rub(
     state: dict[str, Any],
     *,
     usd_to_rub: float = 100.0,
-    min_cost_rub: float = 0.05,
+    min_cost_rub: float = 0.08,
+    embedding_estimate_rub: float = 0.08,
+    proxy_markup: float = 1.25,
+    unpriced_call_rub: float = 1.5,
 ) -> float:
-    """Compute conservative RUB cost from V7 llm_usage (provider cost or rate card)."""
+    """Compute conservative RUB cost from V7 llm_usage, including embeddings & blind spots.
+
+    Penalizes unpriced models and ``usage_unknown`` calls (e.g. billed provider timeouts)
+    with ``unpriced_call_rub`` so unknown pricing can never bypass the daily cost cap.
+    """
     usages = list(state.get("llm_usage") or [])
     if not usages:
-        return min_cost_rub
+        return max(min_cost_rub, embedding_estimate_rub)
+
     prov = provider_cost(usages)
     card = cost_for_usages(usages)
     usd = max(
-        float(prov.get("provider_cost_usd") or 0.0), float(card.get("cost_usd") or 0.0)
+        float(prov.get("provider_cost_usd") or 0.0),
+        float(card.get("cost_usd") or 0.0),
     )
-    return max(min_cost_rub, round(usd * usd_to_rub, 4))
+
+    unpriced_models = set(card.get("unpriced_models") or [])
+    blind_calls = 0
+    for u in usages:
+        has_provider_cost = u.get("provider_cost_usd") is not None
+        if u.get("usage_unknown"):
+            blind_calls += 1
+        elif (
+            not has_provider_cost
+            and u.get("model") in unpriced_models
+            and (u.get("prompt_tokens") or u.get("completion_tokens"))
+        ):
+            blind_calls += 1
+
+    rub = (
+        usd * usd_to_rub * proxy_markup
+        + embedding_estimate_rub
+        + blind_calls * unpriced_call_rub
+    )
+    return max(min_cost_rub, round(rub, 4))
 
 
 def map_graph_result_to_public(
@@ -319,7 +446,7 @@ def utc_day_str() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
-# ── Telegram Dislike Alert (plain text, parse_mode=None) ─────────────────────
+# ── Telegram Dislike Alert (plain text, PII-masked, parse_mode=None) ─────────
 
 
 def notify_dislike_telegram(
@@ -330,23 +457,26 @@ def notify_dislike_telegram(
     reason_tag: str,
     comment: str,
     snapshot_id: str,
-    timeout_s: float = 5.0,
+    timeout_s: float = 2.0,
 ) -> bool:
-    """Send plain-text dislike alert to admin chat (parse_mode omitted to prevent injection)."""
+    """Send PII-masked plain-text dislike alert to admin chat (parse_mode omitted)."""
     token = bot_token.strip()
     target_chat = chat_id.strip()
     if not token or not target_chat:
         return False
+
+    safe_reason, _ = mask_pii(reason_tag.strip())
+    safe_comment, _ = mask_pii(comment.strip()[:500])
 
     lines = [
         "Regulatory RAG Beta — получен дизлайк",
         f"query_id: {query_id}",
         f"snapshot: {snapshot_id}",
     ]
-    if reason_tag.strip():
-        lines.append(f"причина: {reason_tag.strip()}")
-    if comment.strip():
-        lines.append(f"комментарий: {comment.strip()[:500]}")
+    if safe_reason:
+        lines.append(f"причина: {safe_reason}")
+    if safe_comment:
+        lines.append(f"комментарий: {safe_comment}")
 
     payload = {
         "chat_id": target_chat,

@@ -18,7 +18,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import structlog
 
-from src.v7 import pg_writer, telemetry
+from src.v7 import telemetry
 from src.v7.config import V7Config
 
 logger = structlog.get_logger()
@@ -43,11 +43,13 @@ def default_writer(
     journal = telemetry.JsonlWriter(cfg.TELEMETRY_JSONL_PATH)
     if cfg.TELEMETRY_WRITER == "postgres":
         try:
+            from src.v7 import pg_writer  # noqa: PLC0415
+
             dsn = cfg.TELEMETRY_PG_DSN.strip() or pg_writer.dsn_from_env()
             # Журнал остаётся за спиной базы: упавший Postgres стоит задержки,
             # а не события (критерий приёмки спека).
             return telemetry.FallbackWriter(pg_writer.PostgresWriter(dsn), journal)
-        except ValueError as exc:
+        except (ImportError, ValueError) as exc:
             logger.warning("telemetry.pg_config_unusable", error=str(exc))
     return journal
 

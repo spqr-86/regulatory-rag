@@ -1,5 +1,7 @@
 # Yandex API Gateway OpenAPI 3.0 specification for Regulatory RAG Public Beta.
 # Replace <CONTAINER_ID> and <SERVICE_ACCOUNT_ID> before deploying with `yc serverless api-gateway`.
+# Uses an explicit route/method whitelist so scanner traffic (/.env, /wp-login.php, etc.)
+# is rejected at the gateway without waking the Serverless Container from scale-to-zero.
 
 openapi: 3.0.0
 info:
@@ -16,12 +18,43 @@ paths:
         type: serverless_containers
         container_id: <CONTAINER_ID>
         service_account_id: <SERVICE_ACCOUNT_ID>
-  /{proxy+}:
-    x-yc-apigateway-any-method:
+  /health/ready:
+    get:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: <CONTAINER_ID>
+        service_account_id: <SERVICE_ACCOUNT_ID>
+  /api/config:
+    get:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: <CONTAINER_ID>
+        service_account_id: <SERVICE_ACCOUNT_ID>
+  /api/corpus:
+    get:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: <CONTAINER_ID>
+        service_account_id: <SERVICE_ACCOUNT_ID>
+  /api/query:
+    post:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: <CONTAINER_ID>
+        service_account_id: <SERVICE_ACCOUNT_ID>
+  /api/feedback:
+    post:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: <CONTAINER_ID>
+        service_account_id: <SERVICE_ACCOUNT_ID>
+  /static/public/{file+}:
+    get:
       parameters:
-        - name: proxy
+        - name: file
           in: path
           required: true
+          explode: false
           schema:
             type: string
       x-yc-apigateway-integration:

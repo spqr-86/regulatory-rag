@@ -109,7 +109,10 @@ def generate_answer(state: RAGState, *, dependencies=None) -> RAGState:
         fn = _stub_generate
     answer, usages = unpack(fn(query, active_query, passages))
 
-    failed = next((u for u in usages if u.get("generation_failed")), None)
+    # Determine terminal failure from the final attempt so a recovered fallback
+    # call does not mark a valid answer as generation_failed while retaining all
+    # billed attempt records in llm_usage.
+    failed = usages[-1] if usages and usages[-1].get("generation_failed") else None
     return {
         "answer": answer,
         LLM_USAGE_KEY: stamp_stage(usages, stage),

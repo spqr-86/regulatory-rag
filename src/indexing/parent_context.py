@@ -12,6 +12,7 @@ import json
 import logging
 import re
 import sqlite3
+import threading
 from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
@@ -208,12 +209,15 @@ def _snapshot_hash_cached(
     ).hexdigest()
 
 
+_snapshot_hash_lock = threading.Lock()
+
+
 def snapshot_hash(snapshot: Path) -> str:
     """Hash logical chunks, including text; ignore SQLite layout and bookkeeping.
 
     Cached by (chroma.sqlite3 path, stat revision, SQLite change counter, WAL
-    revision) so repeated request-time identity checks do not rescan a 150+ MB
-    SQLite file while still invalidating immediately on any write transaction.
+    revision) and serialized by a lock to prevent thundering-herd rescans on
+    concurrent cold cache misses.
     """
     db = (snapshot / "chroma.sqlite3").resolve()
     db_rev = _revision(db)
@@ -223,7 +227,8 @@ def snapshot_hash(snapshot: Path) -> str:
             pass
     change_counter = _sqlite_change_counter(db)
     wal_rev = _revision(snapshot / "chroma.sqlite3-wal")
-    return _snapshot_hash_cached(str(db), db_rev, change_counter, wal_rev)
+    with _snapshot_hash_lock:
+        return _snapshot_hash_cached(str(db), db_rev, change_counter, wal_rev)
 
 
 def snapshot_hash_cache_clear() -> None:

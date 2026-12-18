@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     # Optional single-attempt fallback on transient primary provider errors (timeout/429/5xx).
     FALLBACK_LLM_PROVIDER: str = ""
     FALLBACK_MODEL_NAME: str = ""
+    FALLBACK_LLM_BASE_URL: str = ""
+    FALLBACK_LLM_API_KEY_ENV: str = ""
     # OpenRouter request controls. None = field not sent, provider default applies
     # (DeepSeek V4.1 Flash: reasoning on, effort "high"). thinking_budget is
     # Gemini-only; for OpenRouter these are the knobs that actually reach the model.

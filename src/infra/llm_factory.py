@@ -83,10 +83,18 @@ def _create_deepseek_llm(**kwargs):
     if dropped:
         _log.warning("llm_factory.kwarg_drop", provider="deepseek", dropped=dropped)
     model = kwargs.pop("model_name", "deepseek-chat")
-    api_key, env_name = _resolve_api_key("DEEPSEEK_API_KEY", settings.LLM_API_KEY_ENV)
+    base_url_override = kwargs.pop("_base_url_override", None)
+    key_env_override = kwargs.pop("_api_key_env_override", None)
+    api_key, env_name = _resolve_api_key(
+        "DEEPSEEK_API_KEY",
+        key_env_override if key_env_override is not None else settings.LLM_API_KEY_ENV,
+    )
     if not api_key:
         raise ValueError(f"{env_name} not set")
-    base_url = (settings.LLM_BASE_URL or "").strip() or "https://api.deepseek.com"
+    raw_base = (
+        base_url_override if base_url_override is not None else settings.LLM_BASE_URL
+    )
+    base_url = (raw_base or "").strip() or "https://api.deepseek.com"
     return ChatOpenAI(
         model=model,
         api_key=api_key,
@@ -109,11 +117,19 @@ def _create_openai_llm(**kwargs):
         )
     model = kwargs.pop("model_name", "gpt-4o-mini")
     temperature = kwargs.pop("temperature", settings.TEMPERATURE)
+    base_url_override = kwargs.pop("_base_url_override", None)
+    key_env_override = kwargs.pop("_api_key_env_override", None)
     extra_kwargs = dict(kwargs)
-    if (settings.LLM_BASE_URL or "").strip():
-        extra_kwargs.setdefault("base_url", settings.LLM_BASE_URL.strip())
-    if (settings.LLM_API_KEY_ENV or "").strip():
-        api_key, env_name = _resolve_api_key("OPENAI_API_KEY", settings.LLM_API_KEY_ENV)
+    raw_base = (
+        base_url_override if base_url_override is not None else settings.LLM_BASE_URL
+    )
+    if (raw_base or "").strip():
+        extra_kwargs.setdefault("base_url", raw_base.strip())
+    raw_key_env = (
+        key_env_override if key_env_override is not None else settings.LLM_API_KEY_ENV
+    )
+    if (raw_key_env or "").strip():
+        api_key, env_name = _resolve_api_key("OPENAI_API_KEY", raw_key_env)
         if not api_key:
             raise ValueError(f"{env_name} not set")
         extra_kwargs.setdefault("api_key", api_key)
@@ -179,15 +195,23 @@ def _openrouter_request_fields(
 def _create_openrouter_llm(**kwargs):
     thinking_budget = kwargs.pop("thinking_budget", None)
     reasoning_effort = kwargs.pop("_reasoning_effort", None)
+    base_url_override = kwargs.pop("_base_url_override", None)
+    key_env_override = kwargs.pop("_api_key_env_override", None)
     dropped = {k: kwargs.pop(k) for k in list(kwargs) if k in _GEMINI_ONLY_KWARGS}
     if dropped:
         _log.warning("llm_factory.kwarg_drop", provider="openrouter", dropped=dropped)
     model = kwargs.pop("model_name", "openai/gpt-4o-mini")
     temperature = kwargs.pop("temperature", settings.TEMPERATURE)
-    api_key, env_name = _resolve_api_key("OPENROUTER_API_KEY", settings.LLM_API_KEY_ENV)
+    api_key, env_name = _resolve_api_key(
+        "OPENROUTER_API_KEY",
+        key_env_override if key_env_override is not None else settings.LLM_API_KEY_ENV,
+    )
     if not api_key:
         raise ValueError(f"{env_name} not set")
-    base_url = (settings.LLM_BASE_URL or "").strip() or "https://openrouter.ai/api/v1"
+    raw_base = (
+        base_url_override if base_url_override is not None else settings.LLM_BASE_URL
+    )
+    base_url = (raw_base or "").strip() or "https://openrouter.ai/api/v1"
     client_kwargs, extra_body = _openrouter_request_fields(
         thinking_budget, reasoning_effort
     )
@@ -350,7 +374,9 @@ def get_complex_llm(**kwargs):
 def get_fallback_llm(**kwargs):
     """Optional fallback chat LLM used on transient primary failures (timeout/429/5xx).
 
-    Returns None when FALLBACK_MODEL_NAME is not configured.
+    Returns None when FALLBACK_MODEL_NAME is not configured. Honors independent
+    FALLBACK_LLM_BASE_URL and FALLBACK_LLM_API_KEY_ENV when set so fallback can
+    target a different endpoint/provider than the primary model.
     """
     model = (settings.FALLBACK_MODEL_NAME or "").strip()
     if not model:
@@ -359,7 +385,13 @@ def get_fallback_llm(**kwargs):
         (settings.FALLBACK_LLM_PROVIDER or settings.SIMPLE_LLM_PROVIDER).strip().lower()
     )
     kwargs.setdefault("model_name", model)
+    if (settings.FALLBACK_LLM_BASE_URL or "").strip():
+        kwargs["_base_url_override"] = settings.FALLBACK_LLM_BASE_URL.strip()
+    if (settings.FALLBACK_LLM_API_KEY_ENV or "").strip():
+        kwargs["_api_key_env_override"] = settings.FALLBACK_LLM_API_KEY_ENV.strip()
     if provider == "gemini":
+        kwargs.pop("_base_url_override", None)
+        kwargs.pop("_api_key_env_override", None)
         return get_gemini_llm(**kwargs)
     factory = _LLM_PROVIDERS.get(provider)
     if not factory:

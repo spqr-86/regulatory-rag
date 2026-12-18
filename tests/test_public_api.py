@@ -17,15 +17,18 @@ from fastapi.testclient import TestClient
 
 from public_api import create_public_app
 from src.public_beta import (
+    FeedbackTokenGuard,
     PublicBetaSettings,
     QueueFullError,
     QueueLimiter,
+    SlidingWindowLimiter,
     classify_public_status,
+    estimate_query_cost_rub,
     load_corpus_public_meta,
     mask_pii,
     notify_dislike_telegram,
 )
-from src.public_store import SqlitePublicStore
+from src.public_store import SqlitePublicStore, YdbPublicStore, create_public_store
 
 pytestmark = pytest.mark.unit
 
@@ -178,7 +181,7 @@ def test_queue_limiter_rejects_when_active_plus_queue_full():
 # ── Telegram dislike alert ───────────────────────────────────────────────────
 
 
-def test_notify_dislike_telegram_sends_plain_text_without_parse_mode():
+def test_notify_dislike_telegram_sends_plain_text_and_masks_pii():
     mock_resp = MagicMock(status_code=200)
     with patch("src.public_beta.httpx.post", return_value=mock_resp) as post_spy:
         ok = notify_dislike_telegram(
@@ -186,7 +189,7 @@ def test_notify_dislike_telegram_sends_plain_text_without_parse_mode():
             chat_id="999",
             query_id="q-1234",
             reason_tag="Неверная норма",
-            comment="<b>не должно рендериться</b> _markdown_",
+            comment="<b>тег</b> мой тел +7 916 555-11-22 почта a@b.ru ИНН 7707083893",
             snapshot_id="build-x7y10jem",
         )
     assert ok is True
@@ -195,7 +198,100 @@ def test_notify_dislike_telegram_sends_plain_text_without_parse_mode():
     assert "parse_mode" not in payload
     assert payload["chat_id"] == "999"
     assert "q-1234" in payload["text"]
-    assert "<b>не должно рендериться</b>" in payload["text"]
+    assert "<b>тег</b>" in payload["text"]
+    assert "916" not in payload["text"]
+    assert "a@b.ru" not in payload["text"]
+    assert "7707083893" not in payload["text"]
+    assert "[ТЕЛЕФОН]" in payload["text"]
+    assert "[EMAIL]" in payload["text"]
+    assert "[ИНН]" in payload["text"]
+
+
+def test_ydb_resolve_credentials_uses_metadata_when_no_env_creds_set(monkeypatch):
+    """CRITICAL #2: never fall back to AnonymousCredentials when env vars are unset."""
+    import sys
+    from types import ModuleType
+
+    for key in (
+        "YDB_SERVICE_ACCOUNT_KEY_FILE_CREDENTIALS",
+        "YDB_ACCESS_TOKEN_CREDENTIALS",
+        "YDB_USER",
+        "YDB_ANONYMOUS_CREDENTIALS",
+        "YDB_METADATA_CREDENTIALS",
+        "YDB_OAUTH2_KEY_FILE",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    fake_ydb = ModuleType("ydb")
+    fake_iam = ModuleType("ydb.iam")
+    meta_sentinel = object()
+    env_sentinel = object()
+    fake_iam.MetadataUrlCredentials = MagicMock(return_value=meta_sentinel)
+    fake_ydb.credentials_from_env_variables = MagicMock(return_value=env_sentinel)
+    fake_ydb.iam = fake_iam
+    monkeypatch.setitem(sys.modules, "ydb", fake_ydb)
+    monkeypatch.setitem(sys.modules, "ydb.iam", fake_iam)
+
+    assert YdbPublicStore._resolve_credentials(fake_ydb) is meta_sentinel
+    fake_ydb.credentials_from_env_variables.assert_not_called()
+
+    monkeypatch.setenv("YDB_METADATA_CREDENTIALS", "1")
+    assert YdbPublicStore._resolve_credentials(fake_ydb) is env_sentinel
+
+
+def test_create_public_store_fails_fast_when_require_ydb_without_config(tmp_path):
+    with pytest.raises(RuntimeError, match="PUBLIC_REQUIRE_YDB"):
+        create_public_store(
+            ydb_endpoint="",
+            ydb_database="",
+            sqlite_path=tmp_path / "x.sqlite3",
+            require_ydb=True,
+        )
+
+
+def test_estimate_query_cost_rub_penalizes_unpriced_and_unknown_usage():
+    cost_unknown = estimate_query_cost_rub(
+        {
+            "llm_usage": [
+                {"model": "deepseek/deepseek-v4.1-flash", "usage_unknown": True}
+            ]
+        },
+        unpriced_call_rub=1.5,
+        embedding_estimate_rub=0.08,
+    )
+    assert cost_unknown >= 1.58
+
+    cost_unpriced = estimate_query_cost_rub(
+        {
+            "llm_usage": [
+                {
+                    "model": "unknown/new-model",
+                    "prompt_tokens": 1000,
+                    "completion_tokens": 200,
+                }
+            ]
+        },
+        unpriced_call_rub=1.5,
+        embedding_estimate_rub=0.08,
+    )
+    assert cost_unpriced >= 1.58
+
+
+def test_feedback_token_guard_and_sliding_window_limiter():
+    guard = FeedbackTokenGuard("secret-key", ttl_sec=60)
+    tok = guard.sign_query_id("abc-123", now=1000)
+    assert (
+        guard.verify_and_consume("forged.1000.0000000000000000", now=1010) == "invalid"
+    )
+    assert guard.verify_and_consume(tok, now=1100) == "expired"
+    assert guard.verify_and_consume(tok, now=1010) == "ok"
+    assert guard.verify_and_consume(tok, now=1015) == "duplicate"
+
+    rl = SlidingWindowLimiter(max_events=2, window_sec=60.0)
+    assert rl.allow(now=100.0) is True
+    assert rl.allow(now=110.0) is True
+    assert rl.allow(now=120.0) is False
+    assert rl.allow(now=161.0) is True
 
 
 # ── FastAPI TestClient contract tests ────────────────────────────────────────
@@ -455,8 +551,14 @@ def test_query_returns_429_when_daily_limit_exhausted_including_oos(tmp_path):
         store.close()
 
 
-def test_feedback_records_counters_and_notifies_on_dislike(tmp_path):
-    app, store = _make_client(tmp_path, pipeline=MagicMock())
+def test_feedback_requires_signed_query_id_dedups_and_notifies_on_dislike(tmp_path):
+    fake_pipeline = MagicMock()
+    fake_pipeline.invoke.return_value = {
+        "intent": "domain",
+        "answer": "Ответ по п. 14.",
+        "final_context": [],
+    }
+    app, store = _make_client(tmp_path, pipeline=fake_pipeline)
     try:
         with (
             patch(
@@ -465,19 +567,48 @@ def test_feedback_records_counters_and_notifies_on_dislike(tmp_path):
             TestClient(app) as client,
         ):
             headers = {"X-Invite-Code": "beta-secret"}
+            # Forged query_id rejected with 400
+            r_forged = client.post(
+                "/api/feedback",
+                headers=headers,
+                json={"query_id": "forged-id-1234", "verdict": -1},
+            )
+            assert r_forged.status_code == 400
+            notify_spy.assert_not_called()
+
+            # Obtain two real signed query_ids
+            qid1 = client.post(
+                "/api/query",
+                headers=headers,
+                json={"question": "Срок повторного инструктажа по 2464?"},
+            ).json()["query_id"]
+            qid2 = client.post(
+                "/api/query",
+                headers=headers,
+                json={"question": "Срок вводного инструктажа по 2464?"},
+            ).json()["query_id"]
+
             r_like = client.post(
                 "/api/feedback",
                 headers=headers,
-                json={"query_id": "qid-1001", "verdict": 1},
+                json={"query_id": qid1, "verdict": 1},
             )
             assert r_like.status_code == 200
             notify_spy.assert_not_called()
+
+            # Duplicate feedback for same query_id → 409
+            r_dup = client.post(
+                "/api/feedback",
+                headers=headers,
+                json={"query_id": qid1, "verdict": -1},
+            )
+            assert r_dup.status_code == 409
 
             r_dis = client.post(
                 "/api/feedback",
                 headers=headers,
                 json={
-                    "query_id": "qid-1002",
+                    "query_id": qid2,
                     "verdict": -1,
                     "reason_tag": "Устаревшая редакция",
                     "comment": "Проверьте п. 14",
@@ -485,6 +616,29 @@ def test_feedback_records_counters_and_notifies_on_dislike(tmp_path):
             )
             assert r_dis.status_code == 200
             notify_spy.assert_called_once()
+    finally:
+        store.close()
+
+
+def test_pipeline_exception_returns_json_503_and_keeps_reserve_charged(tmp_path):
+    """CRITICAL #4 + HIGH #8: provider crash returns JSON 503 and preserves reserved RUB."""
+    fake_pipeline = MagicMock()
+    fake_pipeline.invoke.side_effect = RuntimeError("proxyapi 502 bad gateway")
+    app, store = _make_client(tmp_path, pipeline=fake_pipeline, daily_rub=10.0)
+    try:
+        with TestClient(app) as client:
+            r = client.post(
+                "/api/query",
+                headers={"X-Invite-Code": "beta-secret"},
+                json={"question": "Какая периодичность медосмотра по 29н?"},
+            )
+            assert r.status_code == 503
+            assert "сбой" in r.json()["detail"].lower()
+            from src.public_beta import utc_day_str
+
+            counters = store.get_daily_counters(utc_day_str())
+            assert counters.queries == 1
+            assert counters.cost_rub == pytest.approx(2.0)
     finally:
         store.close()
 

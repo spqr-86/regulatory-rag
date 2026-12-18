@@ -347,3 +347,133 @@ def test_warmup_runtime_invokes_reranker_and_domain_gate(tmp_path, monkeypatch):
     assert "reranker_s" in timings
     rerank_spy.assert_called_once()
     dg.invalidate_corpus_centroid_cache()
+
+
+# ── 9. Adversarial review regressions ────────────────────────────────────────
+
+
+def test_public_api_imports_without_excluded_serverless_packages():
+    """CRITICAL #1: public_api must import cleanly when psycopg/docling/streamlit/etc. are absent."""
+    import subprocess
+    import sys
+
+    code = """
+import sys
+BLOCKED = {"psycopg", "fitz", "docling", "flashrank", "streamlit", "langfuse"}
+class _Blocker:
+    def find_spec(self, fullname, path, target=None):
+        if fullname.split(".")[0] in BLOCKED:
+            raise ModuleNotFoundError(f"Blocked optional dep: {fullname}")
+        return None
+sys.meta_path.insert(0, _Blocker())
+import public_api
+assert public_api.app is not None
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"stderr:\n{proc.stderr}"
+
+
+def test_fallback_success_sets_generation_failed_false_and_preserves_passages():
+    """CRITICAL #3: recovered fallback must yield status='answered' with passages intact."""
+    from src.public_beta import map_graph_result_to_public
+    from src.v7.bridge import make_generate_fn
+    from src.v7.nodes.generate_answer import generate_answer
+
+    primary = MagicMock(spec=["invoke", "model_name"])
+    primary.model_name = "deepseek/deepseek-v4.1-flash"
+    primary.invoke.side_effect = TimeoutError("primary timed out")
+
+    fallback = MagicMock(spec=["invoke", "model_name"])
+    fallback.model_name = "openai/gpt-4o-mini"
+    fallback.invoke.return_value = _ok_response("По п. 14 ПП 2464 раз в 6 месяцев.")
+
+    fn = make_generate_fn(primary, fallback_llm=fallback)
+    deps = SimpleNamespace(generate_simple=fn, generate_complex=fn)
+    passages = [
+        {
+            "text": "14. Повторный инструктаж проводится не реже 1 раза в 6 месяцев.",
+            "metadata": {"source": "2464.md", "clause": "14"},
+        }
+    ]
+    state = generate_answer(
+        {"query": "Когда повторный инструктаж?", "final_context": passages},
+        dependencies=deps,
+    )
+    assert state["generation_failed"] is False
+    assert "technical_failure" not in state
+    assert len(state["llm_usage"]) == 2
+
+    public_resp = map_graph_result_to_public(
+        {**state, "final_context": passages},
+        query_id="qid-1",
+        elapsed_sec=1.2,
+        snapshot_id="build-x7y10jem",
+        title_lookup={"2464.md": "ПП РФ № 2464"},
+    )
+    assert public_resp.status == "answered"
+    assert len(public_resp.passages) == 1
+    assert public_resp.passages[0].doc_title == "ПП РФ № 2464"
+
+
+def test_strict_llm_raises_on_primary_failure_but_isolates_fallback_error(monkeypatch):
+    """HIGH #6: strict_llm=True must not silently degrade to _stub_generate."""
+    from src.v7.bridge import build_full_v7_runtime
+
+    fake_store = MagicMock()
+    fake_store.get.return_value = {"documents": [], "metadatas": []}
+
+    with (
+        patch("src.v7.bridge.get_complex_llm", side_effect=ValueError("no API key")),
+        pytest.raises(ValueError, match="no API key"),
+    ):
+        build_full_v7_runtime(
+            fake_store,
+            llm_provider="openrouter",
+            enable_visual_proof=False,
+            strict_llm=True,
+        )
+
+    ok_llm = MagicMock(model_name="deepseek/deepseek-v4.1-flash")
+    with (
+        patch("src.v7.bridge.get_complex_llm", return_value=ok_llm),
+        patch("src.v7.bridge.get_simple_llm", return_value=ok_llm),
+        patch("src.v7.bridge.get_fallback_llm", side_effect=ValueError("bad fallback")),
+    ):
+        rt = build_full_v7_runtime(
+            fake_store,
+            llm_provider="openrouter",
+            enable_visual_proof=False,
+            strict_llm=True,
+        )
+    assert rt.generate_simple is not None
+    assert rt.generate_complex is not None
+
+
+def test_fallback_llm_honors_independent_base_url_and_key_env(monkeypatch):
+    """MEDIUM #11: FALLBACK_LLM_BASE_URL must override LLM_BASE_URL for fallback only."""
+    import src.infra.llm_factory as lf
+
+    openai_spy = MagicMock(name="ChatOpenAI")
+    monkeypatch.setattr(lf, "ChatOpenAI", openai_spy)
+    monkeypatch.setattr(
+        lf.settings, "LLM_BASE_URL", "https://api.proxyapi.ru/openrouter/v1"
+    )
+    monkeypatch.setattr(lf.settings, "FALLBACK_LLM_PROVIDER", "openai")
+    monkeypatch.setattr(lf.settings, "FALLBACK_MODEL_NAME", "gpt-4o-mini")
+    monkeypatch.setattr(
+        lf.settings, "FALLBACK_LLM_BASE_URL", "https://api.proxyapi.ru/openai/v1"
+    )
+    monkeypatch.setattr(lf.settings, "FALLBACK_LLM_API_KEY_ENV", "FALLBACK_KEY")
+    monkeypatch.setenv("FALLBACK_KEY", "fb-secret")
+
+    lf.get_fallback_llm()
+    assert (
+        openai_spy.call_args.kwargs["base_url"] == "https://api.proxyapi.ru/openai/v1"
+    )
+    assert openai_spy.call_args.kwargs["api_key"] == "fb-secret"
+    assert openai_spy.call_args.kwargs["model"] == "gpt-4o-mini"

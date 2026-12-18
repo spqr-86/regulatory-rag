@@ -47,8 +47,8 @@ ENV PATH="/opt/venv/bin:$PATH" \
     CHROMA_CATALOG_COLLECTION_NAME=catalogs \
     PUBLIC_SNAPSHOT_ID=${SNAPSHOT_NAME} \
     RERANKER_BACKEND=crossencoder \
-    REQUEST_TIMEOUT=35.0 \
-    LLM_MAX_RETRIES=1 \
+    REQUEST_TIMEOUT=20.0 \
+    LLM_MAX_RETRIES=0 \
     V7_ENABLE_VISUAL_PROOF=false \
     V7_DOMAIN_GATE_THRESHOLD=0.32 \
     V7_PARENT_CONTEXT_ENABLE=true \
@@ -74,7 +74,12 @@ COPY --chown=app:app static/public ./static/public
 # Copy active snapshot + prebuilt BM25/centroid artifacts into writable container layer.
 COPY --chown=app:app chroma_db.snapshots/${SNAPSHOT_NAME} /app/snapshots/${SNAPSHOT_NAME}
 
-RUN mkdir -p /tmp /app/logs && chown -R app:app /app/logs
+# Fail the image build immediately if prebuilt fast-start artifacts were not generated.
+RUN test -f /app/snapshots/${SNAPSHOT_NAME}/snapshot-report.json \
+    && test -f /app/snapshots/${SNAPSHOT_NAME}/bm25_prebuilt.json.gz \
+    && test -f /app/snapshots/${SNAPSHOT_NAME}/bm25_catalogs_prebuilt.json.gz \
+    && test -f /app/snapshots/${SNAPSHOT_NAME}/corpus_centroid.npy \
+    && mkdir -p /tmp /app/logs && chown -R app:app /app/logs
 
 USER app
 

@@ -34,5 +34,5 @@ langgraph==1.2.11
 openai==3.6.0
 tiktoken==0.14.0
 
-# Yandex YDB Serverless counters
-ydb>=3.18.0,<4.0.0
+# Yandex YDB Serverless counters (yc extra includes IAM metadata dependencies)
+ydb[yc]>=3.18.0,<4.0.0

@@ -3,9 +3,9 @@
 Separate from legacy ``api.py``:
 - Swagger/OpenAPI/ReDoc disabled (``docs_url=None, redoc_url=None, openapi_url=None``)
 - No ``/query``, ``/retrieve``, or ``SlowAPIMiddleware``
-- Daily budget & feedback counters in Yandex YDB Serverless (SQLite fallback in dev/tests)
-- PII masking (phone/email/INN/SNILS) before LLM; zero raw question logging/storage
-- Visual proof disabled; prebuilt BM25 + centroid + warmup in lifespan before ``/health/ready = 200``
+- Upfront cost reservation + adjustment in Yandex YDB Serverless (SQLite fallback in dev/tests)
+- Separate feedback table + HMAC-signed single-use query_ids + PII masking on both queries and feedback
+- Strict LLM startup (no silent stub degradation, no zombie 503 container on startup failure)
 
 Run locally:
     uvicorn public_api:app --host 0.0.0.0 --port 8080 --workers 1
@@ -40,11 +40,13 @@ from src.infra.llm_factory import apply_ipv6_patch_for_googleapis  # noqa: E402
 apply_ipv6_patch_for_googleapis()
 
 from src.public_beta import (  # noqa: E402
+    FeedbackTokenGuard,
     PublicBetaSettings,
     PublicFeedbackRequest,
     PublicQueryResponse,
     QueueFullError,
     QueueLimiter,
+    SlidingWindowLimiter,
     build_title_lookup,
     estimate_query_cost_rub,
     load_corpus_public_meta,
@@ -90,10 +92,20 @@ def create_public_app(
             max_concurrent=cfg.PUBLIC_MAX_CONCURRENT,
             max_queue=cfg.PUBLIC_MAX_QUEUE,
         )
+        signing_secret = (
+            cfg.PUBLIC_FEEDBACK_SIGNING_KEY.strip() or cfg.PUBLIC_INVITE_CODE.strip()
+        )
+        app.state.feedback_guard = FeedbackTokenGuard(
+            signing_secret, ttl_sec=cfg.PUBLIC_FEEDBACK_TTL_SEC
+        )
+        app.state.tg_limiter = SlidingWindowLimiter(
+            max_events=cfg.PUBLIC_TG_ALERT_HOURLY_LIMIT, window_sec=3600.0
+        )
         app.state.store = counter_store or create_public_store(
             ydb_endpoint=cfg.YDB_ENDPOINT,
             ydb_database=cfg.YDB_DATABASE,
             sqlite_path=cfg.PUBLIC_SQLITE_PATH,
+            require_ydb=cfg.PUBLIC_REQUIRE_YDB,
         )
         app.state.owns_store = counter_store is None
         app.state.pipeline = pipeline
@@ -108,7 +120,11 @@ def create_public_app(
                 from src.v7.graph import build_graph
 
                 vector_store = get_vector_store_backend(load_existing=True)
-                runtime = build_full_v7_runtime(vector_store, enable_visual_proof=False)
+                runtime = build_full_v7_runtime(
+                    vector_store,
+                    enable_visual_proof=False,
+                    strict_llm=True,
+                )
                 app.state.pipeline = build_graph(runtime=runtime).compile()
                 warmup_timings = warmup_runtime(runtime)
                 app.state.ready = True
@@ -126,6 +142,13 @@ def create_public_app(
                     error=str(exc),
                     exc_info=True,
                 )
+                if app.state.owns_store and app.state.store is not None:
+                    try:
+                        app.state.store.close()
+                    except Exception:
+                        pass
+                # Fail fast so Serverless Containers never routes traffic to a zombie instance.
+                raise
 
         yield
 
@@ -146,8 +169,26 @@ def create_public_app(
         lifespan=lifespan,
     )
 
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        logger.error(
+            "public_api.unhandled_error",
+            request_id=getattr(request.state, "request_id", ""),
+            path=request.url.path,
+            error_type=type(exc).__name__,
+        )
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": (
+                    "Временный сбой при обработке запроса. "
+                    "Пожалуйста, повторите попытку через несколько секунд."
+                )
+            },
+        )
+
     @app.middleware("http")
-    async def attach_request_id(request: Request, call_next):
+    async def attach_security_headers(request: Request, call_next):
         req_id = uuid.uuid4().hex[:12]
         request.state.request_id = req_id
         response = await call_next(request)
@@ -157,8 +198,8 @@ def create_public_app(
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self'; style-src 'self'; "
-            "img-src 'self' data:; object-src 'none'; base-uri 'self'; "
-            "frame-ancestors 'none'"
+            "img-src 'self' data:; connect-src 'self'; form-action 'none'; "
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
         )
         return response
 
@@ -235,7 +276,9 @@ def create_public_app(
 
         limiter: QueueLimiter = request.app.state.limiter
         store: PublicCounterStore = request.app.state.store
+        feedback_guard: FeedbackTokenGuard = request.app.state.feedback_guard
         day = utc_day_str()
+        reserve_rub = app_cfg.PUBLIC_RESERVE_RUB_PER_QUERY
 
         try:
             with limiter.slot():
@@ -243,6 +286,7 @@ def create_public_app(
                     day,
                     max_queries=app_cfg.PUBLIC_DAILY_QUERY_LIMIT,
                     max_rub=app_cfg.PUBLIC_DAILY_RUB_LIMIT,
+                    reserve_rub=reserve_rub,
                 )
                 if not budget.allowed:
                     raise HTTPException(
@@ -262,31 +306,51 @@ def create_public_app(
                     )
 
                 started = time.perf_counter()
-                # writer=None: never persist raw questions in beta (152-FZ hygiene).
-                state, query_id = run_v7_query(
-                    request.app.state.pipeline,
-                    masked_question,
-                    source="api",
-                    writer=None,
-                )
+                try:
+                    # writer=None: never persist raw questions in beta (152-FZ hygiene).
+                    state, raw_query_id = run_v7_query(
+                        request.app.state.pipeline,
+                        masked_question,
+                        source="api",
+                        writer=None,
+                    )
+                except Exception as exc:
+                    # Keep reserve_rub charged to protect daily cost cap on provider timeouts.
+                    logger.warning(
+                        "public_api.query.pipeline_failed",
+                        request_id=getattr(request.state, "request_id", ""),
+                        error_type=type(exc).__name__,
+                        reserved_rub=reserve_rub,
+                    )
+                    raise HTTPException(
+                        status_code=503,
+                        detail=(
+                            "Временный сбой внешнего провайдера при обработке запроса. "
+                            "Пожалуйста, повторите попытку через несколько секунд."
+                        ),
+                    ) from None
                 elapsed = time.perf_counter() - started
 
-                cost_rub = estimate_query_cost_rub(
+                actual_cost_rub = estimate_query_cost_rub(
                     state,
                     usd_to_rub=app_cfg.PUBLIC_USD_TO_RUB,
                     min_cost_rub=app_cfg.PUBLIC_MIN_QUERY_COST_RUB,
+                    embedding_estimate_rub=app_cfg.PUBLIC_EMBEDDING_ESTIMATE_RUB,
+                    proxy_markup=app_cfg.PUBLIC_PROXY_MARKUP,
+                    unpriced_call_rub=app_cfg.PUBLIC_UNPRICED_CALL_RUB,
                 )
                 try:
-                    store.add_cost_rub(day, cost_rub)
+                    store.adjust_cost_rub(day, actual_cost_rub - reserve_rub)
                 except Exception as exc:
                     logger.warning(
                         "public_api.store_cost_failed",
                         error_type=type(exc).__name__,
                     )
 
+                signed_query_id = feedback_guard.sign_query_id(raw_query_id)
                 resp = map_graph_result_to_public(
                     state,
-                    query_id=query_id,
+                    query_id=signed_query_id,
                     elapsed_sec=elapsed,
                     snapshot_id=request.app.state.snapshot_id,
                     title_lookup=request.app.state.title_lookup,
@@ -294,11 +358,11 @@ def create_public_app(
                 )
                 logger.info(
                     "public_api.query.done",
-                    query_id=query_id,
+                    query_id=raw_query_id,
                     status=resp.status,
                     passages=len(resp.passages),
                     elapsed_sec=resp.elapsed_sec,
-                    cost_rub=cost_rub,
+                    cost_rub=actual_cost_rub,
                 )
                 return resp
         except QueueFullError:
@@ -320,26 +384,51 @@ def create_public_app(
                 detail="Нужен действующий инвайт-код для отправки оценки.",
             )
 
+        feedback_guard: FeedbackTokenGuard = request.app.state.feedback_guard
+        token_status = feedback_guard.verify_and_consume(body.query_id)
+        if token_status == "duplicate":
+            raise HTTPException(
+                status_code=409,
+                detail="Оценка для этого ответа уже сохранена.",
+            )
+        if token_status != "ok":
+            raise HTTPException(
+                status_code=400,
+                detail="Недействительный или устаревший идентификатор ответа.",
+            )
+
         store: PublicCounterStore = request.app.state.store
         day = utc_day_str()
-        store.record_feedback(day, body.verdict)
+        try:
+            store.record_feedback(day, body.verdict)
+        except Exception as exc:
+            logger.warning(
+                "public_api.feedback.store_failed", error_type=type(exc).__name__
+            )
 
+        safe_reason, _ = mask_pii(body.reason_tag)
+        safe_comment, _ = mask_pii(body.comment)
         notified = False
         if body.verdict == -1:
-            notified = notify_dislike_telegram(
-                bot_token=app_cfg.TG_BOT_TOKEN,
-                chat_id=app_cfg.TG_ADMIN_CHAT_ID,
-                query_id=body.query_id,
-                reason_tag=body.reason_tag,
-                comment=body.comment,
-                snapshot_id=request.app.state.snapshot_id,
-            )
+            tg_limiter: SlidingWindowLimiter = request.app.state.tg_limiter
+            if tg_limiter.allow():
+                notified = notify_dislike_telegram(
+                    bot_token=app_cfg.TG_BOT_TOKEN,
+                    chat_id=app_cfg.TG_ADMIN_CHAT_ID,
+                    query_id=body.query_id.split(".")[0],
+                    reason_tag=safe_reason,
+                    comment=safe_comment,
+                    snapshot_id=request.app.state.snapshot_id,
+                    timeout_s=2.0,
+                )
+            else:
+                logger.warning("public_api.feedback.telegram_rate_limited")
 
         logger.info(
             "public_api.feedback.saved",
-            query_id=body.query_id,
+            query_id=body.query_id.split(".")[0],
             verdict=body.verdict,
-            reason_tag=body.reason_tag,
+            reason_tag=safe_reason,
             notified=notified,
         )
         return {"ok": True, "query_id": body.query_id}
