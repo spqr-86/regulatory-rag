@@ -1,0 +1,86 @@
+# Yandex Serverless Container image for Regulatory RAG Public Beta (public_api.py).
+#
+# Prerequisites before `docker build`:
+#   .venv/bin/python scripts/build_serverless_artifacts.py \
+#       --snapshot-dir chroma_db.snapshots/build-x7y10jem
+#
+# Local test (measure cold start & peak RAM before pushing to Yandex Cloud):
+#   docker build -f Dockerfile.serverless -t regulatory-rag-beta .
+#   docker run --rm -p 8080:8080 --memory=4g --env-file .env.serverless regulatory-rag-beta
+
+FROM python:3.13-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install CPU-only PyTorch first to avoid ~2.5 GB CUDA libraries.
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
+
+COPY requirements-serverless.txt .
+RUN pip install -r requirements-serverless.txt
+
+# Pre-download CrossEncoder weights into /opt/hf_cache so container startup stays offline.
+ENV HF_HOME=/opt/hf_cache
+RUN python -c "from sentence_transformers import CrossEncoder; CrossEncoder('cross-encoder/mmarco-mMiniLMv2-L12-H384-v1')"
+
+
+FROM python:3.13-slim
+
+ARG SNAPSHOT_NAME=build-x7y10jem
+
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/app/.cache/huggingface \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1 \
+    TOKENIZERS_PARALLELISM=false \
+    PORT=8080 \
+    CHROMA_DB_PATH=/app/snapshots/${SNAPSHOT_NAME} \
+    CHROMA_COLLECTION_NAME=documents \
+    CHROMA_CATALOG_COLLECTION_NAME=catalogs \
+    PUBLIC_SNAPSHOT_ID=${SNAPSHOT_NAME} \
+    RERANKER_BACKEND=crossencoder \
+    REQUEST_TIMEOUT=35.0 \
+    LLM_MAX_RETRIES=1 \
+    V7_ENABLE_VISUAL_PROOF=false \
+    V7_DOMAIN_GATE_THRESHOLD=0.32 \
+    V7_PARENT_CONTEXT_ENABLE=true \
+    V7_PARENT_CONTEXT_MODE=rule \
+    V7_V8_ENABLE_MULTI_QUERY=true \
+    V7_TELEMETRY_ENABLED=false
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 1000 app
+
+COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder --chown=app:app /opt/hf_cache /app/.cache/huggingface
+
+WORKDIR /app
+
+COPY --chown=app:app public_api.py ./
+COPY --chown=app:app config ./config
+COPY --chown=app:app prompts ./prompts
+COPY --chown=app:app src ./src
+COPY --chown=app:app utils ./utils
+COPY --chown=app:app static/public ./static/public
+# Copy active snapshot + prebuilt BM25/centroid artifacts into writable container layer.
+COPY --chown=app:app chroma_db.snapshots/${SNAPSHOT_NAME} /app/snapshots/${SNAPSHOT_NAME}
+
+RUN mkdir -p /tmp /app/logs && chown -R app:app /app/logs
+
+USER app
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:${PORT}/health/ready || exit 1
+
+CMD ["sh", "-c", "exec uvicorn public_api:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1"]

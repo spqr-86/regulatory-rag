@@ -179,17 +179,23 @@ def active_snapshot() -> Path:
     return Path(settings.CHROMA_DB_PATH).resolve()
 
 
-def snapshot_hash(snapshot: Path) -> str:
-    """Hash logical chunks, including text; ignore SQLite layout and bookkeeping.
+def _sqlite_change_counter(db: Path) -> bytes:
+    """Read SQLite's 4-byte file change counter (header bytes 24..28) in O(1)."""
+    try:
+        with db.open("rb") as fh:
+            header = fh.read(28)
+        return header[24:28] if len(header) >= 28 else b""
+    except OSError:
+        return b""
 
-    One read-only SELECT observes a consistent SQLite snapshot, including WAL.
-    Sorted records retain duplicates and the count, independent of internal row IDs.
-    """
-    with closing(
-        sqlite3.connect(
-            f"{(snapshot / 'chroma.sqlite3').resolve().as_uri()}?mode=ro", uri=True
-        )
-    ) as con:
+
+@lru_cache(maxsize=16)
+def _snapshot_hash_cached(
+    db_path: str, db_rev: tuple, change_counter: bytes, wal_rev: tuple
+) -> str:
+    """Compute logical chunk digest once per SQLite file revision."""
+    del db_rev, change_counter, wal_rev  # part of the LRU cache key
+    with closing(sqlite3.connect(f"{Path(db_path).as_uri()}?mode=ro", uri=True)) as con:
         rows = con.execute(
             "select max(case when key='source' then string_value end), "
             "max(case when key='chunk_id' then coalesce(string_value,cast(int_value as text)) end), "
@@ -200,6 +206,29 @@ def snapshot_hash(snapshot: Path) -> str:
     return hashlib.sha256(
         json.dumps([len(records), records], ensure_ascii=False).encode("utf-8")
     ).hexdigest()
+
+
+def snapshot_hash(snapshot: Path) -> str:
+    """Hash logical chunks, including text; ignore SQLite layout and bookkeeping.
+
+    Cached by (chroma.sqlite3 path, stat revision, SQLite change counter, WAL
+    revision) so repeated request-time identity checks do not rescan a 150+ MB
+    SQLite file while still invalidating immediately on any write transaction.
+    """
+    db = (snapshot / "chroma.sqlite3").resolve()
+    db_rev = _revision(db)
+    if not db_rev:
+        # Preserve original sqlite3.OperationalError when the file is missing.
+        with closing(sqlite3.connect(f"{db.as_uri()}?mode=ro", uri=True)):
+            pass
+    change_counter = _sqlite_change_counter(db)
+    wal_rev = _revision(snapshot / "chroma.sqlite3-wal")
+    return _snapshot_hash_cached(str(db), db_rev, change_counter, wal_rev)
+
+
+def snapshot_hash_cache_clear() -> None:
+    """Clear the cached SQLite snapshot hash (for tests or forced reload)."""
+    _snapshot_hash_cached.cache_clear()
 
 
 def _revision(path: Path) -> tuple:

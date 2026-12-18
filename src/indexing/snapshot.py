@@ -60,7 +60,7 @@ def read_snapshot_report(
             raise ValueError(f"Snapshot is not ready: {path}")
         return None
     report = SnapshotReport.model_validate_json(report_path.read_text(encoding="utf-8"))
-    if Path(report.snapshot_path).resolve() != root.resolve():
+    if Path(report.snapshot_path).name != root.resolve().name:
         raise ValueError("Snapshot path or collection differs from readiness report")
     if report.collection == collection:
         target_report = report

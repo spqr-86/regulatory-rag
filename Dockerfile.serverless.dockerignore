@@ -1,0 +1,27 @@
+# BuildKit automatically reads Dockerfile.serverless.dockerignore when building Dockerfile.serverless.
+.git
+.venv
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.cache/
+.env
+.env.*
+docs/
+tests/
+eval/
+benchmarks/
+source_docs*/
+logs/
+production_logs/
+.github/
+.claude/
+CLAUDE.md
+chroma_db/
+chroma_db_dept/
+chroma_db_dept_v2/
+chroma_db.snapshots/*
+!chroma_db.snapshots/build-x7y10jem
+!chroma_db.snapshots/build-x7y10jem/**

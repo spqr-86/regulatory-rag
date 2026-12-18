@@ -13,11 +13,16 @@ Source spec: docs/feature/migration-v7 (lines 350-779).
 from __future__ import annotations
 
 # ANCHOR: BM25 owns a detached corpus snapshot and returns independent passages.
-# Only shared morphological parsing is serialized; ranking remains read-only.
+# Supports offline gzip-JSON prebuilt artifacts (no pickle) to avoid startup
+# pymorphy3 lemmatization. Only shared morphological parsing is serialized.
 import copy
+import gzip
+import json
+import logging
 import re
 import threading
 from collections import Counter
+from pathlib import Path
 from typing import List, Optional
 
 import pymorphy3
@@ -26,6 +31,12 @@ from razdel import tokenize as razdel_tokenize
 
 from src.v7.config import v7_config
 from src.v7.scope_filter import matches_filter
+
+_logger = logging.getLogger(__name__)
+
+BM25_PREBUILT_SCHEMA = 1
+BM25_PREBUILT_FILENAME = "bm25_prebuilt.json.gz"
+BM25_CATALOGS_PREBUILT_FILENAME = "bm25_catalogs_prebuilt.json.gz"
 
 # ─── Singleton morph analyzer ──────────────────────────────────────────────
 
@@ -200,10 +211,27 @@ class BM25Index:
         results = index.search(query, top_k=12)
     """
 
-    def __init__(self, passages: List[dict]) -> None:
+    def __init__(
+        self,
+        passages: List[dict],
+        *,
+        tokenized_corpus: List[List[str]] | None = None,
+    ) -> None:
         self._passages = copy.deepcopy(passages)
-        corpus = [_lemmatize_for_bm25(p.get("text", "")) for p in self._passages]
+        if tokenized_corpus is not None:
+            if len(tokenized_corpus) != len(self._passages):
+                raise ValueError("tokenized_corpus length must match passages length")
+            corpus = tokenized_corpus
+        else:
+            corpus = [_lemmatize_for_bm25(p.get("text", "")) for p in self._passages]
         self._bm25 = BM25Okapi(corpus)
+
+    @classmethod
+    def from_prebuilt(
+        cls, passages: List[dict], tokenized_corpus: List[List[str]]
+    ) -> "BM25Index":
+        """Construct BM25Index directly from pre-lemmatized tokens (fast startup)."""
+        return cls(passages, tokenized_corpus=tokenized_corpus)
 
     def search(
         self,
@@ -246,15 +274,102 @@ class BM25Index:
         return results
 
 
+def save_prebuilt_bm25(
+    passages: List[dict],
+    path: str | Path,
+    *,
+    collection: str = "documents",
+) -> dict:
+    """Lemmatize passages offline and persist as gzip-compressed JSON (no pickle)."""
+    target = Path(path)
+    tokenized = [_lemmatize_for_bm25(p.get("text", "")) for p in passages]
+    payload = {
+        "schema_version": BM25_PREBUILT_SCHEMA,
+        "collection": collection,
+        "doc_count": len(passages),
+        "passages": passages,
+        "tokenized_corpus": tokenized,
+    }
+    tmp_path = target.with_suffix(target.suffix + ".tmp")
+    with gzip.open(tmp_path, "wt", encoding="utf-8", compresslevel=6) as fh:
+        json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
+    tmp_path.replace(target)
+    return {
+        "path": str(target),
+        "collection": collection,
+        "doc_count": len(passages),
+        "bytes": target.stat().st_size,
+    }
+
+
+def load_prebuilt_bm25(
+    path: str | Path,
+    *,
+    expected_collection: str | None = None,
+    expected_doc_count: int | None = None,
+) -> Optional[BM25Index]:
+    """Load prebuilt gzip-JSON BM25 index if present and matching snapshot invariants."""
+    target = Path(path)
+    if not target.is_file():
+        return None
+    try:
+        with gzip.open(target, "rt", encoding="utf-8") as fh:
+            payload = json.load(fh)
+        if not isinstance(payload, dict):
+            raise ValueError("prebuilt BM25 payload must be a JSON object")
+        if payload.get("schema_version") != BM25_PREBUILT_SCHEMA:
+            raise ValueError(
+                f"unsupported prebuilt BM25 schema_version={payload.get('schema_version')!r}"
+            )
+        if (
+            expected_collection is not None
+            and payload.get("collection") != expected_collection
+        ):
+            raise ValueError(
+                f"prebuilt BM25 collection={payload.get('collection')!r} != {expected_collection!r}"
+            )
+        passages = payload.get("passages")
+        tokenized = payload.get("tokenized_corpus")
+        if not isinstance(passages, list) or not isinstance(tokenized, list):
+            raise ValueError("prebuilt BM25 missing passages or tokenized_corpus")
+        if expected_doc_count is not None and len(passages) != expected_doc_count:
+            raise ValueError(
+                f"prebuilt BM25 doc_count={len(passages)} != expected {expected_doc_count}"
+            )
+        return BM25Index.from_prebuilt(passages, tokenized)
+    except Exception as exc:
+        _logger.warning("Failed to load prebuilt BM25 from %s: %s", target, exc)
+        return None
+
+
 # ─── Global BM25 index ───────────────────────────────────────────────────
 
 _bm25_index: Optional[BM25Index] = None
 
 
-def init_bm25_index(passages: List[dict]) -> None:
-    """Initialize global BM25 index. Call once at startup with full corpus."""
+def init_bm25_index(
+    passages: List[dict] | None = None,
+    *,
+    prebuilt_index: Optional[BM25Index] = None,
+    prebuilt_path: str | Path | None = None,
+    expected_collection: str | None = None,
+    expected_doc_count: int | None = None,
+) -> None:
+    """Initialize global BM25 index from a prebuilt artifact or raw passages."""
     global _bm25_index
-    _bm25_index = BM25Index(passages)
+    if prebuilt_index is not None:
+        _bm25_index = prebuilt_index
+        return
+    if prebuilt_path is not None:
+        loaded = load_prebuilt_bm25(
+            prebuilt_path,
+            expected_collection=expected_collection,
+            expected_doc_count=expected_doc_count,
+        )
+        if loaded is not None:
+            _bm25_index = loaded
+            return
+    _bm25_index = BM25Index(passages or [])
 
 
 def bm25_search(

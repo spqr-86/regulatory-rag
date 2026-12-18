@@ -24,7 +24,11 @@ from langchain_core.messages import HumanMessage
 from src.backends.vector_store import (
     VectorStoreBackend,
 )  # noqa: F401 — used in isinstance checks
-from src.infra.llm_factory import get_complex_llm, get_simple_llm  # noqa: F401
+from src.infra.llm_factory import (
+    get_complex_llm,
+    get_fallback_llm,
+    get_simple_llm,
+)  # noqa: F401
 from src.infra.parsers import (
     extract_text,
 )  # noqa: F401  # used by other make_*_fn
@@ -34,7 +38,14 @@ from src.v7.catalog_router import match_catalog_sources
 from src.v7.config import v7_config
 from src.v7.context_format import format_generation_context
 from src.v7.cross_ref import expand_cross_references
-from src.v7.nlp_core import BM25Index, init_bm25_index, rrf_merge
+from src.v7.nlp_core import (
+    BM25_CATALOGS_PREBUILT_FILENAME,
+    BM25_PREBUILT_FILENAME,
+    BM25Index,
+    init_bm25_index,
+    load_prebuilt_bm25,
+    rrf_merge,
+)
 from src.v7.nodes import generate_answer as generate_answer_mod
 from src.v7.nodes import rag_complex as rag_complex_mod
 from src.v7.nodes import rag_simple as rag_simple_mod
@@ -401,26 +412,70 @@ class GenerationTruncatedError(ValueError):
     """Both generation attempts exhausted their output budget."""
 
 
-def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
+def _is_transient_provider_error(exc: Exception) -> bool:
+    """Return True for timeout, rate-limit (429), connection, or 5xx errors.
+
+    Never treat 400/401/403/404/422 client bugs or validation errors as transient.
+    """
+    status_code = getattr(exc, "status_code", None)
+    if status_code is None:
+        resp = getattr(exc, "response", None)
+        status_code = getattr(resp, "status_code", None)
+    if isinstance(status_code, int):
+        return status_code == 429 or status_code >= 500
+    if isinstance(exc, TimeoutError):
+        return True
+    name = type(exc).__name__
+    return name in {
+        "APITimeoutError",
+        "APIConnectionError",
+        "RateLimitError",
+        "InternalServerError",
+        "ReadTimeout",
+        "ConnectTimeout",
+        "ConnectError",
+        "TimeoutException",
+        "ServiceUnavailable",
+        "TooManyRequests",
+    }
+
+
+def make_generate_fn(llm, backend=None, *, fallback_llm=None) -> Callable[..., tuple]:
     """Create an LLM-backed answer generation function for v7 generate_answer node.
 
     Signature: fn(query, active_query, passages) -> (answer_text, usage).
-    A single call returns LLMUsage; a length retry returns two records, as
-    accepted by usage.unpack. Both billed attempts survive even on failure.
-    Relies on ChatGoogleGenerativeAI's built-in retry (max_retries=3 in
-    ``get_gemini_llm``) for transient 5xx / 429 errors. On final failure
-    returns a safe diagnostic with an explicit generation_failed flag.
+    A single call returns LLMUsage; a length retry or transient fallback returns
+    multiple records, as accepted by usage.unpack. All billed attempts survive
+    even on failure.
     ``backend`` is no longer used for cross-reference expansion: that belongs to
     ``pack_context``. The parameter remains for backward-compatible call sites.
     """
 
     model = model_name_of(llm)
 
+    def _invoke_once(client, client_model: str, prompt: str, n_passages: int):
+        usage: LLMUsage = {
+            **_zero_usage(client_model, "generate"),
+            "n_passages": n_passages,
+        }
+        started = time.perf_counter()
+        response = client.invoke([HumanMessage(content=prompt)])
+        usage.update(usage_from_response(response, client_model, "generate"))
+        usage["finish_reason"] = (
+            getattr(response, "response_metadata", None) or {}
+        ).get("finish_reason")
+        usage["usage_unknown"] = not bool(
+            getattr(response, "usage_metadata", None)
+            or (getattr(response, "response_metadata", None) or {}).get("token_usage")
+        )
+        return response, usage, time.perf_counter() - started
+
     def _generate(query: str, active_query: str, passages: List[dict]) -> tuple:
         usage = {**_zero_usage(model, "generate"), "n_passages": 0}
         attempted = False
         response = None
         usages: list[LLMUsage] = []
+        prompt = ""
         try:
             if not passages:
                 raise ValueError("Empty generation context")
@@ -490,6 +545,61 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
                     )
                 ),
             )
+            if (
+                fallback_llm is not None
+                and prompt
+                and _is_transient_provider_error(exc)
+            ):
+                fb_model = model_name_of(fallback_llm)
+                fb_usage: LLMUsage = {
+                    **_zero_usage(fb_model, "generate"),
+                    "n_passages": len(passages),
+                }
+                usages.append(fb_usage)
+                fb_response = None
+                try:
+                    logger.warning(
+                        "generate.fallback_attempt",
+                        primary_model=model,
+                        fallback_model=fb_model,
+                        error_type=type(exc).__name__,
+                    )
+                    fb_response, populated, fb_elapsed = _invoke_once(
+                        fallback_llm, fb_model, prompt, len(passages)
+                    )
+                    fb_usage.update(populated)
+                    if fb_usage["finish_reason"] in ("length", "MAX_TOKENS"):
+                        raise GenerationTruncatedError("Fallback output truncated")
+                    fb_answer = extract_text(fb_response.content).strip()
+                    if not fb_answer:
+                        raise ValueError("Empty fallback generation response")
+                    logger.info(
+                        "generate.fallback_succeeded",
+                        fallback_model=fb_model,
+                        llm_s=round(fb_elapsed, 3),
+                        completion_tokens=fb_usage["completion_tokens"],
+                    )
+                    return fb_answer, usages
+                except Exception as fb_exc:
+                    logger.warning(
+                        "generate.fallback_failed",
+                        fallback_model=fb_model,
+                        error_type=type(fb_exc).__name__,
+                    )
+                    fb_usage.update(
+                        generation_failed=True,
+                        error_type=type(fb_exc).__name__,
+                        usage_unknown=not (
+                            fb_response is not None
+                            and (
+                                getattr(fb_response, "usage_metadata", None)
+                                or (
+                                    getattr(fb_response, "response_metadata", None)
+                                    or {}
+                                ).get("token_usage")
+                            )
+                        ),
+                    )
             return (
                 "Не удалось сформировать ответ из-за технического сбоя. "
                 "Пожалуйста, повторите запрос позже.",
@@ -501,6 +611,46 @@ def make_generate_fn(llm, backend=None) -> Callable[..., tuple]:
 
 _DEFAULT_RERANK = object()
 _AUTO_CATALOG = object()
+
+
+def _try_load_prebuilt_bm25(
+    vector_store,
+    *,
+    filename: str,
+    collection_name: str,
+    persist_dir: str | None = None,
+) -> BM25Index | None:
+    """Load prebuilt gzip-JSON BM25 index from snapshot dir when doc counts match."""
+    import os
+
+    root = persist_dir or getattr(vector_store, "_persist_path", None)
+    if not isinstance(root, str) or not os.path.isdir(root):
+        return None
+    artifact = os.path.join(root, filename)
+    if not os.path.isfile(artifact):
+        return None
+    expected_count: int | None = None
+    try:
+        if hasattr(vector_store, "count"):
+            expected_count = int(vector_store.count())
+        elif hasattr(vector_store, "_collection"):
+            expected_count = int(vector_store._collection.count())
+    except Exception:
+        expected_count = None
+    t0 = time.perf_counter()
+    loaded = load_prebuilt_bm25(
+        artifact,
+        expected_collection=collection_name,
+        expected_doc_count=expected_count,
+    )
+    if loaded is not None:
+        logger.info(
+            "bm25.prebuilt_loaded",
+            collection=collection_name,
+            doc_count=expected_count,
+            elapsed_s=round(time.perf_counter() - t0, 3),
+        )
+    return loaded
 
 
 def _auto_load_catalog_backend(vector_store):
@@ -520,7 +670,9 @@ def _auto_load_catalog_backend(vector_store):
     cat_vs = load_optional_catalog_store(path=persist_dir, embeddings=embeddings)
     if cat_vs is None:
         return None
-    return ChromaBackend(store=cat_vs)
+    backend = ChromaBackend(store=cat_vs)
+    backend._persist_path = persist_dir
+    return backend
 
 
 def make_catalog_search_fn(
@@ -532,7 +684,15 @@ def make_catalog_search_fn(
     Only executes when ``match_catalog_sources`` detects catalog intent in the query,
     preserving zero overhead and zero crowding on ordinary normative questions.
     """
+    from config.settings import settings
+
     vec_fn = make_vector_search_fn(catalog_store)
+    if catalog_bm25 is None:
+        catalog_bm25 = _try_load_prebuilt_bm25(
+            catalog_store,
+            filename=BM25_CATALOGS_PREBUILT_FILENAME,
+            collection_name=settings.CHROMA_CATALOG_COLLECTION_NAME,
+        )
     if catalog_bm25 is None:
         if isinstance(catalog_store, VectorStoreBackend):
             corpus = list(catalog_store.iter_all_documents())
@@ -611,6 +771,12 @@ def build_v7_runtime(
     from config.settings import settings
 
     if bm25_index is None:
+        bm25_index = _try_load_prebuilt_bm25(
+            vector_store,
+            filename=BM25_PREBUILT_FILENAME,
+            collection_name=settings.CHROMA_COLLECTION_NAME,
+        )
+    if bm25_index is None:
         if isinstance(vector_store, VectorStoreBackend):
             corpus = list(vector_store.iter_all_documents())
         else:
@@ -667,7 +833,10 @@ def build_v7_runtime(
 
 
 def build_full_v7_runtime(
-    vector_store, llm_provider: str | None = "gemini"
+    vector_store,
+    llm_provider: str | None = "gemini",
+    *,
+    enable_visual_proof: bool | None = None,
 ) -> V7Runtime:
     """Bound runtime with generation wired in — the Generic (not retrieval-only)
     assembly. Mirrors init_v7_pipeline's LLM/rerank/visual-proof construction
@@ -682,20 +851,24 @@ def build_full_v7_runtime(
             # model for the complex path (answer quality dominates CPS savings).
             generator_llm_complex = get_complex_llm(thinking_budget=4096)
             generator_llm_simple = get_simple_llm(thinking_budget=4096)
+            fallback_llm = get_fallback_llm(thinking_budget=0)
             xref_backend = (
                 vector_store if isinstance(vector_store, VectorStoreBackend) else None
             )
             generate_simple = make_generate_fn(
-                generator_llm_simple, backend=xref_backend
+                generator_llm_simple, backend=xref_backend, fallback_llm=fallback_llm
             )
             generate_complex = make_generate_fn(
-                generator_llm_complex, backend=xref_backend
+                generator_llm_complex, backend=xref_backend, fallback_llm=fallback_llm
             )
 
             expander_llm = get_simple_llm(thinking_budget=0)
             expand = make_expand_fn(expander_llm)
 
-            logger.info("v7 LLM generator and expander built successfully")
+            logger.info(
+                "v7 LLM generator and expander built successfully",
+                fallback_enabled=fallback_llm is not None,
+            )
         except Exception as exc:
             logger.warning(
                 "Failed to initialize LLM for v7 generator: %s. "
@@ -703,13 +876,21 @@ def build_full_v7_runtime(
                 exc,
             )
 
+    use_visual_proof = (
+        v7_config.ENABLE_VISUAL_PROOF
+        if enable_visual_proof is None
+        else enable_visual_proof
+    )
     visual_proof = None
-    try:
-        visual_proof = make_visual_proof_fn()
-        if visual_proof is not None:
-            logger.info("v7 visual proof built successfully")
-    except Exception as exc:
-        logger.warning("Failed to initialize visual proof for v7: %s.", exc)
+    if use_visual_proof:
+        try:
+            visual_proof = make_visual_proof_fn()
+            if visual_proof is not None:
+                logger.info("v7 visual proof built successfully")
+        except Exception as exc:
+            logger.warning("Failed to initialize visual proof for v7: %s.", exc)
+    else:
+        logger.info("v7 visual proof disabled by configuration")
 
     return build_v7_runtime(
         vector_store,
@@ -718,6 +899,50 @@ def build_full_v7_runtime(
         generate_complex=generate_complex,
         expand=expand,
     )
+
+
+def warmup_runtime(runtime: V7Runtime) -> dict[str, float]:
+    """Preload heavy caches (parent_context, domain centroids, reranker) at startup.
+
+    Intended for FastAPI lifespan before /health/ready returns 200 so the first
+    live user request does not absorb cold-load latency.
+    """
+    timings: dict[str, float] = {}
+
+    if v7_config.PARENT_CONTEXT_ENABLE:
+        t0 = time.perf_counter()
+        try:
+            from src.indexing.parent_context import _identity, _load_sidecar
+
+            loaded = _load_sidecar(_identity(v7_config.PARENT_SIDECAR_PATH))
+            timings["parent_context_s"] = round(time.perf_counter() - t0, 3)
+            if loaded.sidecar is None:
+                logger.warning(
+                    "warmup.parent_context_unavailable", reason=loaded.reason
+                )
+        except Exception as exc:
+            logger.warning("warmup.parent_context_failed", error=str(exc))
+
+    if v7_config.DOMAIN_GATE_THRESHOLD > 0.0:
+        t0 = time.perf_counter()
+        try:
+            from src.v7.domain_gate import get_corpus_centroid
+
+            get_corpus_centroid()
+            timings["domain_centroid_s"] = round(time.perf_counter() - t0, 3)
+        except Exception as exc:
+            logger.warning("warmup.domain_centroid_failed", error=str(exc))
+
+    if runtime.rerank is not None:
+        t0 = time.perf_counter()
+        try:
+            runtime.rerank("прогрев модели", [{"text": "прогрев модели"}], 1)
+            timings["reranker_s"] = round(time.perf_counter() - t0, 3)
+        except Exception as exc:
+            logger.warning("warmup.reranker_failed", error=str(exc))
+
+    logger.info("runtime.warmup_complete", **timings)
+    return timings
 
 
 def init_v7_pipeline(vector_store, llm_provider: str | None = "gemini") -> V7Runtime:
@@ -750,17 +975,24 @@ def init_v7_pipeline(vector_store, llm_provider: str | None = "gemini") -> V7Run
             else None
         )
 
-        # Build BM25 corpus. VectorStoreBackend exposes iter_all_documents();
-        # legacy raw Chroma exposes .get() — kept for backward compat.
-        if isinstance(vector_store, VectorStoreBackend):
-            corpus = list(vector_store.iter_all_documents())
+        # Build BM25 corpus (prefer prebuilt gzip-JSON artifact when available).
+        prebuilt_bm25 = _try_load_prebuilt_bm25(
+            vector_store,
+            filename=BM25_PREBUILT_FILENAME,
+            collection_name=settings.CHROMA_COLLECTION_NAME,
+        )
+        if prebuilt_bm25 is not None:
+            init_bm25_index(prebuilt_index=prebuilt_bm25)
         else:
-            all_data = vector_store.get(include=["metadatas", "documents"])
-            corpus = [
-                {"text": doc, "metadata": meta}
-                for doc, meta in zip(all_data["documents"], all_data["metadatas"])
-            ]
-        init_bm25_index(corpus)
+            if isinstance(vector_store, VectorStoreBackend):
+                corpus = list(vector_store.iter_all_documents())
+            else:
+                all_data = vector_store.get(include=["metadatas", "documents"])
+                corpus = [
+                    {"text": doc, "metadata": meta}
+                    for doc, meta in zip(all_data["documents"], all_data["metadatas"])
+                ]
+            init_bm25_index(corpus)
         from src.v7 import nlp_core
 
         bound_bm25 = nlp_core._bm25_index
@@ -847,13 +1079,17 @@ def init_v7_pipeline(vector_store, llm_provider: str | None = "gemini") -> V7Run
                 )
 
         # Inject visual proof function for visual_enrichment node
-        try:
-            visual_proof_fn = make_visual_proof_fn()
-            if visual_proof_fn is not None:
-                visual_enrichment_mod.set_visual_proof_fn(visual_proof_fn)
-                logger.info("v7 visual proof injected successfully")
-        except Exception as exc:
-            logger.warning("Failed to initialize visual proof for v7: %s.", exc)
+        if v7_config.ENABLE_VISUAL_PROOF:
+            try:
+                visual_proof_fn = make_visual_proof_fn()
+                if visual_proof_fn is not None:
+                    visual_enrichment_mod.set_visual_proof_fn(visual_proof_fn)
+                    logger.info("v7 visual proof injected successfully")
+            except Exception as exc:
+                logger.warning("Failed to initialize visual proof for v7: %s.", exc)
+        else:
+            visual_enrichment_mod.set_visual_proof_fn(None)
+            logger.info("v7 visual proof disabled by configuration")
 
         return capture_legacy_runtime()
 

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Нормативный помощник по ОТ и ПБ — Бета</title>
+  <link rel="stylesheet" href="/static/public/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-row">
+          <h1>Нормативный помощник по ОТ и ПБ</h1>
+          <span class="beta-pill">Бета</span>
+        </div>
+        <p class="subtitle">Ответы со ссылками на пункты и дословные цитаты из 26 действующих НПА РФ</p>
+      </div>
+      <div class="topbar-actions">
+        <span id="healthBadge" class="status-pill status-warming" role="status" aria-live="polite">
+          <span class="dot"></span>
+          <span id="healthText">Подключаемся к базе…</span>
+        </span>
+        <button id="openCorpusBtn" type="button" class="btn btn-secondary">
+          Какие 26 НПА в базе?
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Invite banner (shown only when /api/config says invite_required=true) -->
+      <section id="inviteSection" class="card invite-card hidden" aria-label="Инвайт-код">
+        <div class="invite-row">
+          <label for="inviteInput" class="invite-label">Инвайт-код беты</label>
+          <input
+            id="inviteInput"
+            type="text"
+            class="invite-input"
+            placeholder="Введите код доступа из поста"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span id="inviteStatus" class="invite-hint">Сохраняется в браузере</span>
+        </div>
+      </section>
+
+      <!-- Query Composer -->
+      <section class="card composer-card" aria-label="Задать вопрос">
+        <label for="questionInput" class="composer-label">Ваш вопрос по охране труда или пожарной безопасности</label>
+        <textarea
+          id="questionInput"
+          class="question-input"
+          rows="4"
+          maxlength="600"
+          placeholder="Например: Должны ли члены внутренней комиссии работодателя сами подтверждать знания в ЕИСОТ?"
+        ></textarea>
+
+        <div class="composer-footer">
+          <div class="composer-hints">
+            <span class="pii-hint">Не указывайте ФИО, названия организаций, телефоны, email и ИНН — контакты маскируются до отправки в модель.</span>
+            <span class="kbd-hint">Ctrl+Enter — отправить</span>
+          </div>
+          <div class="composer-controls">
+            <span id="charCounter" class="char-counter">0 / 600</span>
+            <button id="submitBtn" type="button" class="btn btn-primary">
+              Найти ответ
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instant 0-RUB Examples -->
+      <section class="examples-section" aria-label="Примеры вопросов">
+        <div class="examples-header">
+          <span class="examples-title">Примеры готовых разборов</span>
+          <span class="examples-note">открываются мгновенно</span>
+        </div>
+        <div id="examplesList" class="examples-grid"></div>
+      </section>
+
+      <!-- Error Banner -->
+      <div id="errorBanner" class="alert alert-error hidden" role="alert"></div>
+
+      <!-- Loading Card -->
+      <section id="loadingCard" class="card loading-card hidden" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="loading-text">
+          <div class="loading-title">Ищем нормы и сверяем формулировки…</div>
+          <div class="loading-sub">
+            Обычно 15–20 сек · прошло <strong id="elapsedTimer">0</strong> с
+          </div>
+        </div>
+      </section>
+
+      <!-- Answer Card -->
+      <article id="resultCard" class="card result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <div class="result-meta">
+            <span id="resultStatusBadge" class="badge"></span>
+            <span id="resultMetaInfo" class="meta-text"></span>
+          </div>
+          <button id="copyAnswerBtn" type="button" class="btn btn-ghost">
+            Скопировать ответ
+          </button>
+        </div>
+
+        <div id="piiNotice" class="alert alert-info hidden">
+          В вопросе были обнаружены контактные или идентификационные данные — они автоматически скрыты перед обработкой.
+        </div>
+
+        <div id="resultQuestion" class="result-question"></div>
+        <div id="answerBody" class="answer-body markdown-body"></div>
+
+        <!-- Primary Sources -->
+        <section id="sourcesSection" class="sources-section hidden">
+          <details id="sourcesDetails" class="sources-details">
+            <summary id="sourcesSummary" class="sources-summary">Первоисточники</summary>
+            <div id="sourcesList" class="sources-list"></div>
+          </details>
+        </section>
+
+        <!-- Feedback Bar -->
+        <section id="feedbackSection" class="feedback-section hidden" aria-label="Оценка ответа">
+          <div class="feedback-row">
+            <span class="feedback-prompt">Ответ помог?</span>
+            <div class="feedback-buttons">
+              <button id="thumbUpBtn" type="button" class="btn btn-feedback" aria-label="Хороший ответ">
+                👍 Полезно
+              </button>
+              <button id="thumbDownBtn" type="button" class="btn btn-feedback" aria-label="Есть замечания">
+                👎 Есть проблема
+              </button>
+            </div>
+          </div>
+
+          <div id="dislikeForm" class="dislike-form hidden">
+            <div class="reason-tags" role="group" aria-label="Причина замечания">
+              <button type="button" class="reason-chip" data-reason="Неверная норма">Неверная норма</button>
+              <button type="button" class="reason-chip" data-reason="Устаревшая редакция">Устаревшая редакция</button>
+              <button type="button" class="reason-chip" data-reason="Нет нужного НПА">Нет нужного НПА</button>
+              <button type="button" class="reason-chip" data-reason="Неполный ответ">Неполный ответ</button>
+            </div>
+            <textarea
+              id="feedbackComment"
+              class="feedback-comment"
+              rows="2"
+              maxlength="500"
+              placeholder="Коротко уточните, что не так (необязательно, до 500 символов)"
+            ></textarea>
+            <div class="dislike-actions">
+              <button id="sendDislikeBtn" type="button" class="btn btn-primary btn-sm">Отправить замечание</button>
+              <button id="cancelDislikeBtn" type="button" class="btn btn-ghost btn-sm">Отмена</button>
+            </div>
+          </div>
+
+          <div id="feedbackThanks" class="feedback-thanks hidden"></div>
+        </section>
+
+        <p class="disclaimer">
+          Справочный инструмент: всегда сверяйте выводы с действующей редакцией официального документа перед принятием юридических решений.
+        </p>
+      </article>
+    </main>
+
+    <footer class="footer">
+      <span>Regulatory RAG · Public Beta</span>
+      <span id="footerSnapshot"></span>
+    </footer>
+  </div>
+
+  <!-- Corpus Modal -->
+  <div id="corpusModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="corpusModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="corpusModalTitle">Нормативные акты в базе</h2>
+          <p id="corpusModalSub" class="modal-sub"></p>
+        </div>
+        <button id="closeCorpusBtn" type="button" class="btn btn-ghost modal-close" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-cat="ALL">Все</button>
+        <button type="button" class="tab-btn" data-cat="ОТ">Охрана труда</button>
+        <button type="button" class="tab-btn" data-cat="ПБ">Пожарная безопасность</button>
+        <button type="button" class="tab-btn" data-cat="Общее">Общее / ответственность</button>
+      </div>
+      <div id="corpusList" class="corpus-list"></div>
+    </div>
+  </div>
+
+  <!-- Vendored locally, zero external CDNs -->
+  <script src="/static/public/marked.min.js"></script>
+  <script src="/static/public/purify.min.js"></script>
+  <script src="/static/public/app.js"></script>
+</body>
+</html>

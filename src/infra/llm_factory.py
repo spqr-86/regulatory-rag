@@ -71,21 +71,29 @@ _log = _structlog.get_logger()
 _GEMINI_ONLY_KWARGS = {"thinking_budget", "response_mime_type"}
 
 
+def _resolve_api_key(
+    default_env: str, override_env: str = ""
+) -> tuple[str | None, str]:
+    env_name = (override_env or "").strip() or default_env
+    return os.getenv(env_name), env_name
+
+
 def _create_deepseek_llm(**kwargs):
     dropped = {k: kwargs.pop(k) for k in list(kwargs) if k in _GEMINI_ONLY_KWARGS}
     if dropped:
         _log.warning("llm_factory.kwarg_drop", provider="deepseek", dropped=dropped)
     model = kwargs.pop("model_name", "deepseek-chat")
-    api_key = os.getenv("DEEPSEEK_API_KEY")
+    api_key, env_name = _resolve_api_key("DEEPSEEK_API_KEY", settings.LLM_API_KEY_ENV)
     if not api_key:
-        raise ValueError("DEEPSEEK_API_KEY not set")
+        raise ValueError(f"{env_name} not set")
+    base_url = (settings.LLM_BASE_URL or "").strip() or "https://api.deepseek.com"
     return ChatOpenAI(
         model=model,
         api_key=api_key,
-        base_url="https://api.deepseek.com",
+        base_url=base_url,
         temperature=settings.TEMPERATURE,
         timeout=settings.REQUEST_TIMEOUT,
-        max_retries=3,
+        max_retries=settings.LLM_MAX_RETRIES,
         **kwargs,
     )
 
@@ -101,12 +109,20 @@ def _create_openai_llm(**kwargs):
         )
     model = kwargs.pop("model_name", "gpt-4o-mini")
     temperature = kwargs.pop("temperature", settings.TEMPERATURE)
+    extra_kwargs = dict(kwargs)
+    if (settings.LLM_BASE_URL or "").strip():
+        extra_kwargs.setdefault("base_url", settings.LLM_BASE_URL.strip())
+    if (settings.LLM_API_KEY_ENV or "").strip():
+        api_key, env_name = _resolve_api_key("OPENAI_API_KEY", settings.LLM_API_KEY_ENV)
+        if not api_key:
+            raise ValueError(f"{env_name} not set")
+        extra_kwargs.setdefault("api_key", api_key)
     return ChatOpenAI(
         model=model,
         temperature=temperature,
         timeout=settings.REQUEST_TIMEOUT,
-        max_retries=3,
-        **kwargs,
+        max_retries=settings.LLM_MAX_RETRIES,
+        **extra_kwargs,
     )
 
 
@@ -168,9 +184,10 @@ def _create_openrouter_llm(**kwargs):
         _log.warning("llm_factory.kwarg_drop", provider="openrouter", dropped=dropped)
     model = kwargs.pop("model_name", "openai/gpt-4o-mini")
     temperature = kwargs.pop("temperature", settings.TEMPERATURE)
-    api_key = os.getenv("OPENROUTER_API_KEY")
+    api_key, env_name = _resolve_api_key("OPENROUTER_API_KEY", settings.LLM_API_KEY_ENV)
     if not api_key:
-        raise ValueError("OPENROUTER_API_KEY not set")
+        raise ValueError(f"{env_name} not set")
+    base_url = (settings.LLM_BASE_URL or "").strip() or "https://openrouter.ai/api/v1"
     client_kwargs, extra_body = _openrouter_request_fields(
         thinking_budget, reasoning_effort
     )
@@ -185,10 +202,10 @@ def _create_openrouter_llm(**kwargs):
     return _OpenRouterChat(
         model=model,
         api_key=api_key,
-        base_url="https://openrouter.ai/api/v1",
+        base_url=base_url,
         temperature=temperature,
         timeout=settings.REQUEST_TIMEOUT,
-        max_retries=3,
+        max_retries=settings.LLM_MAX_RETRIES,
         **client_kwargs,
     )
 
@@ -330,6 +347,29 @@ def get_complex_llm(**kwargs):
     return factory(**kwargs)
 
 
+def get_fallback_llm(**kwargs):
+    """Optional fallback chat LLM used on transient primary failures (timeout/429/5xx).
+
+    Returns None when FALLBACK_MODEL_NAME is not configured.
+    """
+    model = (settings.FALLBACK_MODEL_NAME or "").strip()
+    if not model:
+        return None
+    provider = (
+        (settings.FALLBACK_LLM_PROVIDER or settings.SIMPLE_LLM_PROVIDER).strip().lower()
+    )
+    kwargs.setdefault("model_name", model)
+    if provider == "gemini":
+        return get_gemini_llm(**kwargs)
+    factory = _LLM_PROVIDERS.get(provider)
+    if not factory:
+        available = ", ".join(sorted(_LLM_PROVIDERS.keys()))
+        raise ValueError(
+            f"Unknown FALLBACK_LLM_PROVIDER={provider!r}. Available: {available}"
+        )
+    return factory(**kwargs)
+
+
 def get_judge_llm(**kwargs):
     """LLM for eval judge (JUDGE_LLM_PROVIDER + JUDGE_MODEL_NAME). Independent from pipeline."""
     provider, model = _resolve_provider_and_model(
@@ -397,30 +437,56 @@ def _create_local_embeddings():
     )
 
 
+def _create_openai_embeddings():
+    model = settings.EMBEDDING_MODEL_NAME or "text-embedding-3-small"
+    kwargs: dict = {
+        "model": model,
+        "request_timeout": settings.REQUEST_TIMEOUT,
+        "max_retries": settings.LLM_MAX_RETRIES,
+    }
+    base_url = (settings.EMBEDDING_BASE_URL or "").strip()
+    if base_url:
+        kwargs["base_url"] = base_url
+        # Proxy/OpenAI-compatible gateways often reject tiktoken int arrays.
+        kwargs["check_embedding_ctx_length"] = False
+    key_env = (settings.EMBEDDING_API_KEY_ENV or "").strip()
+    if key_env:
+        api_key, env_name = _resolve_api_key("OPENAI_API_KEY", key_env)
+        if not api_key:
+            raise ValueError(f"{env_name} not set")
+        kwargs["api_key"] = api_key
+    return OpenAIEmbeddings(**kwargs)
+
+
 def _create_openrouter_embeddings():
-    """text-embedding-3-small via OpenRouter: same model, so the index stays valid.
+    """text-embedding-3-small via OpenRouter (or custom EMBEDDING_BASE_URL): same model, so the index stays valid.
 
     check_embedding_ctx_length=False: LangChain otherwise sends tiktoken id
-    arrays, an OpenAI-only input shape; OpenRouter gets plain strings.
+    arrays, an OpenAI-only input shape; OpenRouter/ProxyAPI gets plain strings.
     """
-    api_key = os.getenv("OPENROUTER_API_KEY")
+    api_key, env_name = _resolve_api_key(
+        "OPENROUTER_API_KEY", settings.EMBEDDING_API_KEY_ENV
+    )
     if not api_key:
-        raise ValueError("OPENROUTER_API_KEY not set")
+        raise ValueError(f"{env_name} not set")
     model = settings.EMBEDDING_MODEL_NAME or "text-embedding-3-small"
     if "/" not in model:
         model = f"openai/{model}"
+    base_url = (
+        settings.EMBEDDING_BASE_URL or ""
+    ).strip() or "https://openrouter.ai/api/v1"
     return OpenAIEmbeddings(
         model=model,
         api_key=api_key,
-        base_url="https://openrouter.ai/api/v1",
+        base_url=base_url,
+        request_timeout=settings.REQUEST_TIMEOUT,
+        max_retries=settings.LLM_MAX_RETRIES,
         check_embedding_ctx_length=False,
     )
 
 
 _EMBEDDING_PROVIDERS = {
-    "openai": lambda: OpenAIEmbeddings(
-        model=settings.EMBEDDING_MODEL_NAME or "text-embedding-3-small"
-    ),
+    "openai": _create_openai_embeddings,
     "openrouter": _create_openrouter_embeddings,
     "hf_api": _create_hf_embeddings,
     "local": _create_local_embeddings,

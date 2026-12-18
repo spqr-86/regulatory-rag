@@ -61,8 +61,13 @@ class Settings(BaseSettings):
     GENERIC_QUERY_PENDING: int = Field(default=2, ge=0)
     VECTOR_STORE: str = "chroma"
 
-    # HTTP
+    # HTTP & provider transport overrides (e.g. ProxyAPI base URL in public beta)
     REQUEST_TIMEOUT: float = 120.0
+    LLM_MAX_RETRIES: int = Field(default=1, ge=0)
+    LLM_BASE_URL: str = ""
+    LLM_API_KEY_ENV: str = ""
+    EMBEDDING_BASE_URL: str = ""
+    EMBEDDING_API_KEY_ENV: str = ""
 
     # Per-path model config — change independently without touching other paths
     # Showcase default (17.09.2026): cheapest model that passed all trap-set questions,
@@ -71,6 +76,9 @@ class Settings(BaseSettings):
     SIMPLE_MODEL_NAME: str = "deepseek/deepseek-v4.1-flash"
     COMPLEX_LLM_PROVIDER: str = "openrouter"
     COMPLEX_MODEL_NAME: str = "deepseek/deepseek-v4.1-flash"
+    # Optional single-attempt fallback on transient primary provider errors (timeout/429/5xx).
+    FALLBACK_LLM_PROVIDER: str = ""
+    FALLBACK_MODEL_NAME: str = ""
     # OpenRouter request controls. None = field not sent, provider default applies
     # (DeepSeek V4.1 Flash: reasoning on, effort "high"). thinking_budget is
     # Gemini-only; for OpenRouter these are the knobs that actually reach the model.

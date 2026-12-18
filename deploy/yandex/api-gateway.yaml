@@ -1,0 +1,30 @@
+# Yandex API Gateway OpenAPI 3.0 specification for Regulatory RAG Public Beta.
+# Replace <CONTAINER_ID> and <SERVICE_ACCOUNT_ID> before deploying with `yc serverless api-gateway`.
+
+openapi: 3.0.0
+info:
+  title: Regulatory RAG Public Beta Gateway
+  version: 1.0.0
+
+x-yc-apigateway:
+  service_account_id: <SERVICE_ACCOUNT_ID>
+
+paths:
+  /:
+    get:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: <CONTAINER_ID>
+        service_account_id: <SERVICE_ACCOUNT_ID>
+  /{proxy+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: proxy
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: <CONTAINER_ID>
+        service_account_id: <SERVICE_ACCOUNT_ID>

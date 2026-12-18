@@ -108,6 +108,10 @@ class V7Config(BaseSettings):
     # collection (config/catalog_docs.yaml) so tabular entries never crowd core NПА.
     CATALOG_TOP_K: int = 4
 
+    # ── Visual Proof ──────────────────────────────────────────────────────
+    # Off in public serverless deployments where source PDFs are not mounted.
+    ENABLE_VISUAL_PROOF: bool = True
+
     # ── Monitoring (module 05) ────────────────────────────────────────────
     # Off → the runner calls the graph and writes nothing at all (issue #17).
     TELEMETRY_ENABLED: bool = True
